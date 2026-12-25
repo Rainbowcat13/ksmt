@@ -1,10 +1,8 @@
-# Shared hybrid solver
+# KNoodlerHybridSolver: API and lifecycle
 
-`KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3)` accepts ordinary KSMT Boolean
-assertions containing the supported string fragment. `CVC5` and `YICES` select
-the same hybrid algorithm with different arithmetic backends. The default is
-Yices. `KNoodlerYicesSolver(ctx)` is a compatibility entry point for that default.
-`KNoodlerSolver` remains the separate native-string preprocessing strategy.
+`KNoodlerHybridSolver(ctx, backend)` is a `KSolver` for formulas with strings on top of a solver
+that does not support strings. It accepts ordinary KSMT assertions. `KNoodlerSolver` is the other
+solver of the module, for a base solver that supports strings itself.
 
 ```kotlin
 KContext().use { ctx ->
@@ -17,31 +15,54 @@ KContext().use { ctx ->
 }
 ```
 
-Configure before the first check, including a check that returns UNKNOWN or
-finishes without native solving. Backend-specific options are applied to both
-native roles. An unsupported option is rejected explicitly by that backend;
-legacy `setYicesOption` requires Yices. The encoding target is independent of
-backend choice; see [encoding configuration](hybrid-configuration.md).
+## Backend
 
-The wrapper buffers assertions and scopes. Each check creates independent search
-and character-realization solver instances and closes them before returning,
-including when a check fails. Both use the caller's KContext for expressions, but
-their native contexts and assertion stacks are separate. Learned clauses do not
-survive checks. Models are detached and contain original input declarations,
-without generated length, character, automaton-state or Boolean-proxy symbols.
-An UNSAT core conservatively contains the active tracked assertions and current
-assumptions; it is valid relative to the untracked assertions, but is not minimal.
+The second argument chooses the backend. `KNoodlerBackend.Z3`, `CVC5` and `YICES` run the same
+algorithm on different solvers. Any other solver is passed as a `KNoodlerBackendFactory`; the
+constructor of a solver is one.
 
-An injected `KNoodlerBackendFactory` must return a fresh, exclusively owned
-`KSolver` on every call and support the generated Boolean/integer/BV fragment.
-The wrapper owns returned solvers; it never closes the caller's KContext. A
-caller-owned mutable solver is unsuitable as a factory result. The built-in
-backend choices implement this factory contract. Backend instances are used
-sequentially on the checking thread; concurrent mutation of a KContext remains
-subject to ordinary KSMT context rules. `interrupt` cancels current preprocessing
-and interrupts the active native check. Close after the checking thread returns.
+```kotlin
+KNoodlerHybridSolver(ctx, ::KZ3Solver)
+KNoodlerHybridSolver(ctx, KNoodlerBackendFactory { MySolver(it, myOptions) })
+```
 
-The algorithm is sound but incomplete: fixed-candidate failure only excludes
-that candidate; bounded search or resource exhaustion returns UNKNOWN unless
-the unbounded abstraction itself proves UNSAT. SAT requires reconstruction and
-validation against every original assertion and assumption.
+A factory must return a new solver on every call, used by nothing else, that supports the generated
+Boolean, integer and bit-vector constraints. The hybrid solver closes every solver the factory gave
+it and never closes the caller's `KContext`. A solver that the caller keeps using is not a valid
+result.
+
+`KNoodlerHybridZ3Solver(ctx)`, `KNoodlerHybridCvc5Solver(ctx)` and `KNoodlerHybridYicesSolver(ctx)`
+are the same solver as classes with a one-argument constructor, which
+[KSMT's runner and portfolio](hybrid-portfolio.md) need.
+
+## Configuration
+
+Configure before the first check; a check that returns UNKNOWN or finishes without the backend
+counts as well. The options of the hybrid solver are listed in [Configuration](hybrid-configuration.md).
+Every other option goes to the backend and is applied to both of its solvers in a check. The backend
+rejects the options it does not know.
+
+## Checks
+
+The solver keeps assertions and scopes itself. Each check creates two solvers of the backend, one
+that searches for the Boolean structure and the lengths of the strings and one that finds their
+characters, and closes both before it returns, also when the check fails. They build expressions in
+the caller's `KContext`, but their native contexts and assertion stacks are separate. Nothing
+learned in one check is kept for the next.
+
+`interrupt` cancels the preprocessing in progress and interrupts the backend check that is running.
+The backend solvers are used one at a time on the checking thread. Close the solver after the
+checking thread has returned.
+
+## Answers
+
+The algorithm is sound and incomplete.
+
+- **SAT.** The model was rebuilt for the asserted formulas and validated against every assertion
+  and assumption. It is detached and contains the declarations of the input only: no generated
+  length, character, automaton-state or Boolean symbols.
+- **UNSAT.** The unbounded abstraction of the formulas is inconsistent. A candidate that fails at
+  fixed lengths excludes that candidate only. The unsat core lists the tracked assertions and the
+  assumptions of the check; it is valid relative to the untracked assertions and is not minimal.
+- **UNKNOWN.** Unsupported syntax, an exhausted resource limit, or a bounded search that found
+  nothing. `reasonOfUnknown()` says which.

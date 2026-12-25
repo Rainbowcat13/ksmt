@@ -35,6 +35,5 @@ only in the current check; no proof or learned constraint survives a check or
 pop. UNSAT cores retain the wrapper's conservative tracked-assertion/assumption
 contract.
 
-This guarantee applies to the universal hybrid API and its Yices adapter.
-`KNoodlerSolver` is the distinct native-string preprocessing API whose caller
-supplies an already constructed backend.
+This applies to `KNoodlerHybridSolver` with every backend. `KNoodlerSolver` is given
+a solver that already exists, so these counters do not apply to it.

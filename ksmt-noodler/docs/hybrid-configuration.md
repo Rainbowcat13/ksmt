@@ -1,7 +1,7 @@
-# Hybrid configuration
+# Configuration of KNoodlerHybridSolver
 
-The shared hybrid algorithm accepts ordinary KSMT string assertions. Select its backend in
-`KNoodlerHybridSolver`'s constructor and select the generated encoding independently:
+The backend is chosen in the constructor. Everything else is configured before the first check;
+assertions may already have been made.
 
 ```kotlin
 KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3).use { solver ->
@@ -13,20 +13,39 @@ KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3).use { solver ->
 }
 ```
 
-`INT` remains the default. `BV` encodes character values and DFA state identifiers during exact
-fixed-length realization. Characters cover all values from 0 through `0x2FFFF`; states use their
-own sufficient width. String lengths, input mathematical integers, and Boolean/length search
-remain unbounded integers. Encoding selection does not reinterpret original BV formulas or
-convert unrestricted integer arithmetic into wrapping arithmetic. Exhausted candidate resources
-return `UNKNOWN`; failure at a finite length bound does not establish global `UNSAT`.
+The options are copied when `configure` returns and applied to each new solver of the backend.
 
-Call `configure` before the first check. Assertions can be buffered before configuration. Options
-are copied when configured and applied to each fresh backend context. Hybrid options use the
-`noodler.` namespace, including `setStringParameter("noodler.encodingTarget", "BV")` for generic
-configuration/worker serialization. Other parameter names go to the selected backend using the
-ordinary KSMT configuration methods; unsupported options are rejected by that backend.
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `encodingTarget` | `INT` | Sort of the generated character and automaton-state terms, see below |
+| `maxIdleRounds` | 2 | Consecutive rounds of the search that may learn nothing new before the check answers UNKNOWN |
+| `maxCharacterPositions` | 100 000 | Character positions one candidate may have in total |
+| `maxEncodingConstraints` | 1 000 000 | Primitive constraints in the exact encoding of one candidate |
+| `maxMembershipPruningUnits` | 250 000 | Optional work spent on planning the transitions of one membership |
+| `maxPreprocessingUnits` | 1 000 000 | Syntax, term-expansion and model-validation work of one check |
+| `maxAutomataStates`, `maxAutomataStorage` | 100 000, 1 000 000 | Size of the automata that are built |
+| `optionalPreprocessing` | off | Let the preparation of necessary conditions be skipped when its own allowance runs out |
+| `smallFirstSearch` | off | Search under increasing bounds on the total length first |
+| `adaptiveLengthProjection` | on | Derive length bounds and congruences from the automata, with a sound fallback |
+| `automataWitnessSearch` | on | Try to build a model from the automata before encoding characters for the backend |
+| `periodicLengthReasoning` | on | Derive length equalities for words that are powers of one common word |
 
-`KNoodlerYicesSolver(ctx)` and `KNoodlerYicesSolverConfiguration` remain source compatibility
-entry points for Yices. Existing `setYicesOption` and `yices.` parameter names remain supported
-for Yices and explicitly fail when applied to another backend. The native-string preprocessing
-solver `KNoodlerSolver` is a distinct algorithm; backend selection never silently selects it.
+A limit never changes what a formula means. A check that exhausts one answers `UNKNOWN`, and a
+failure at a bounded length does not establish `UNSAT`.
+
+## Encoding target
+
+`INT`, the default, generates mathematical integer terms. `BV` generates bit-vectors for the values
+of characters and for the identifiers of automaton states when the solver looks for the characters
+of strings of fixed lengths. Characters cover all values from 0 through `0x2FFFF`; states get a
+width that is sufficient for their automaton. String lengths, the integers of the asserted formulas
+and the search for the Boolean structure and the lengths stay unbounded integers. The setting does
+not reinterpret bit-vectors of the asserted formulas and does not turn integer arithmetic into
+wrapping arithmetic. See [Finite-domain bit-vector realization](bit-vector-encoding.md).
+
+## Generic parameters
+
+The same options are available through the generic methods of `KSolverConfiguration` under the names
+`noodler.<option>`, for example `setStringParameter("noodler.encodingTarget", "BV")`. KSMT's solver
+runner uses these names to pass options to a worker process. A parameter with any other name goes to
+the backend through the same generic method, and the backend rejects it if it does not know it.

@@ -1,56 +1,78 @@
-# KSMT Noodler hybrid solver
+# KSMT Noodler
 
-This module is our Kotlin implementation of automata-based string reasoning. It
-is separate from the official Z3-Noodler solver.
+Automata-based string solving for KSMT. This is our own Kotlin implementation; it is separate from
+the official Z3-Noodler solver.
 
-`KNoodlerHybridSolver` runs one shared Boolean/length-search and fixed-length
-character-realization algorithm with Z3, cvc5 or Yices. Assert ordinary KSMT
-formulas; the wrapper translates supported string operations before invoking its
-backends. `KNoodlerYicesSolver(ctx)` remains the Yices compatibility entry point.
-`KNoodlerSolver(ctx, nativeStringSolver)` remains the distinct native-string
-preprocessing strategy.
+The module has two solvers. Both implement `KSolver`, so they are used like any other KSMT solver:
+assert ordinary KSMT formulas, check, read the model.
+
+| Solver | Works on top of | What it does |
+| --- | --- | --- |
+| `KNoodlerHybridSolver(ctx, backend)` | a solver without strings | Reasons about strings with automata and gives the backend Boolean, integer and bit-vector constraints only |
+| `KNoodlerSolver(ctx, solver)` | a solver with strings | Passes every assertion on as it is and adds what the automata derive about the string variables |
+
+## KNoodlerHybridSolver
 
 ```kotlin
 KContext().use { ctx ->
-    KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3).use { solver ->
-        solver.configure { encodingTarget = KNoodlerEncodingTarget.BV }
+    KNoodlerHybridSolver(ctx, KNoodlerBackend.YICES).use { solver ->
         val text = ctx.mkConst("text", ctx.stringSort)
         solver.assert(ctx.mkEq(text, ctx.mkStringLiteral("hello")))
         check(solver.check() == KSolverStatus.SAT)
-        solver.model().use { println(it.eval(text)) }
+        println(solver.model().eval(text))
     }
 }
 ```
 
-Configure before the first check. Backend selection is independent of generated
-encoding: `INT` is the default; `BV` uses unsigned 18-bit character values and
-sufficient widths for automaton states. String lengths and mathematical integer
-arithmetic remain unbounded. Original native BV input is supported independently
-of that encoding setting and retains its widths and modular semantics.
+The second argument is the backend: `KNoodlerBackend.Z3`, `CVC5` or `YICES`, or a
+`KNoodlerBackendFactory` for any other solver of quantifier-free linear integer arithmetic and
+bit-vectors. The constructor of a solver is such a factory: `KNoodlerHybridSolver(ctx, ::KZ3Solver)`.
 
-The supported fragment includes Boolean structure, string variables/literals,
-concatenation, string ITE, equality/disequality, ground regex membership, integer
-length constraints and the documented native BV operations/conversions. SAT
-requires a complete assignment validated against the original assertions.
-Resource exhaustion, unsupported syntax and inconclusive bounded search never
-establish UNSAT. The algorithm is incomplete for unrestricted word equations
-with lengths.
+The solver accepts Boolean structure, string variables and literals, concatenation, string `ite`,
+equality and disequality, membership in a ground regular expression, integer constraints on lengths,
+and bit-vector operations with their conversion to integers. `checkNoodlerHybridSupport(assertions)`
+tells whether a formula is inside this syntax.
 
-The wrapper buffers scopes and assertions. Selected necessary-conjunct
-contradictions can finish in preflight with zero backend constructions,
-assertions or checks. Search and realization otherwise use separately owned
-backend instances. Models expose original declarations and hide generated
-symbols. See the following references for the exact contracts:
+It is sound and incomplete. SAT comes with a model that was checked against every assertion, and
+UNSAT is a proof. Unsupported syntax, an exhausted resource limit or a search that stops making
+progress gives UNKNOWN, never UNSAT. Word equations with length constraints are not decided in
+general.
 
-- [Public hybrid API and lifecycle](docs/hybrid-api.md).
-- [Configuration and migration](docs/hybrid-configuration.md).
-- [Internal finite-domain BV encoding](docs/bit-vector-encoding.md).
-- [Original mixed string/BV fragment](docs/mixed-bitvectors.md).
-- [Solver-free UNSAT guarantees and counters](docs/solver-free-preflight.md).
-- [Existing KSMT portfolio integration](docs/hybrid-portfolio.md).
-- [Runnable library examples](../examples/README.md).
+Some contradictions are found before any backend solver is created. Otherwise every check creates
+its backend solvers and closes them before it returns. A model contains the declarations of the
+asserted formulas only.
 
-Build and test with JDK 17 from the repository root:
+- [API and lifecycle](docs/hybrid-api.md)
+- [Configuration](docs/hybrid-configuration.md)
+- [Bit-vector encoding of characters and automaton states](docs/bit-vector-encoding.md)
+- [Formulas that mix strings and bit-vectors](docs/mixed-bitvectors.md)
+- [UNSAT without a backend solver](docs/solver-free-preflight.md)
+- [Several backends in a KSMT portfolio](docs/hybrid-portfolio.md)
+- [Runnable examples](../examples/README.md)
+
+## KNoodlerSolver
+
+```kotlin
+KContext().use { ctx ->
+    KNoodlerSolver(ctx, KZ3Solver(ctx)).use { solver ->
+        val x = ctx.mkConst("x", ctx.stringSort)
+        val y = ctx.mkConst("y", ctx.stringSort)
+        solver.assert(ctx.mkEq(x, y))
+        solver.assert(ctx.mkStringInRegex(x, ctx.mkStringToRegex(ctx.mkStringLiteral("ab"))))
+        check(solver.check() == KSolverStatus.SAT)
+        println(solver.model().eval(y))
+    }
+}
+```
+
+The base solver decides every check and supplies the model. Before a check, `KNoodlerSolver`
+propagates the regular languages of the string variables through the asserted word equations and
+adds the result to that check: regular constraints the variables must satisfy, and length
+constraints for words that are powers of one common word. Everything it adds follows from the
+assertions, so it cannot change an answer. What the propagation does not understand is left to the
+base solver. Unsat cores are not supported.
+
+## Tests
 
 ```
 ./gradlew :ksmt-noodler:test

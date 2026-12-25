@@ -32,12 +32,12 @@ same hybrid algorithm with Z3, cvc5 and Yices through KSMT's existing worker
 process portfolio. It shows independent encoding settings and reads the winner's
 model.
 
-See the [hybrid API](../ksmt-noodler/docs/hybrid-api.md),
-[encoding configuration](../ksmt-noodler/docs/hybrid-configuration.md), and
-[supported mixed fragment](../ksmt-noodler/docs/mixed-bitvectors.md) for resource,
-model, lifecycle and syntax boundaries. `KNoodlerYicesSolver(ctx)` remains a
-compatibility entry point. `KNoodlerSolver(ctx, nativeStringSolver)` is the
-separate native-string preprocessing strategy.
+See the [hybrid API](../ksmt-noodler/docs/hybrid-api.md), its
+[configuration](../ksmt-noodler/docs/hybrid-configuration.md) and
+[formulas that mix strings and bit-vectors](../ksmt-noodler/docs/mixed-bitvectors.md)
+for the details. `KNoodlerSolver(ctx, solver)`, the other solver of the module, wraps a
+solver that supports strings itself; the [module README](../ksmt-noodler/README.md)
+shows it.
 
 The other [Kotlin examples](src/main/kotlin) and [Java examples](src/main/java)
 cover the general KSMT API.

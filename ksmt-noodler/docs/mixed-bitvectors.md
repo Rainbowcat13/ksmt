@@ -33,9 +33,8 @@ The current KSMT expression API has no integer-to-BV expression; this wrapper do
 not invent a conversion API. Arrays, quantifiers, uninterpreted functions,
 floating-point and real arithmetic remain unsupported, as do string operations
 outside the existing equation/concatenation/length/ground-regex fragment.
-`checkNoodlerHybridSupport` checks this syntax without creating a backend;
-`checkNoodlerYicesSupport` remains its compatibility name. Backend resource
-limitations can still produce UNKNOWN. Unsupported input is reported, never
+`checkNoodlerHybridSupport` checks this syntax without creating a backend. Backend
+resource limitations can still produce UNKNOWN. Unsupported input is reported, never
 dropped from the asserted formula.
 
 Translation visits and reconstructs native BV applications with their original
