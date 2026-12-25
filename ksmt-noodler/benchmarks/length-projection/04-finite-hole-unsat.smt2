@@ -1,6 +1,0 @@
-(set-logic QF_SLIA)
-(set-info :status unsat)
-(declare-fun x () String)
-(assert (str.in_re x (re.union (str.to_re "a") (str.to_re "bbb"))))
-(assert (= (str.len x) 2))
-(check-sat)

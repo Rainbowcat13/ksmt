@@ -1,4 +1,4 @@
-﻿# KSMT Noodler hybrid solver
+# KSMT Noodler hybrid solver
 
 This module is our Kotlin implementation of automata-based string reasoning. It
 is separate from the official Z3-Noodler solver.
@@ -52,19 +52,6 @@ symbols. See the following references for the exact contracts:
 
 Build and test with JDK 17 from the repository root:
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-.\gradlew.bat :ksmt-noodler:test --console=plain
 ```
-
-Executable benchmark orchestration, analysis code, raw new measurements and logs
-live in [the sibling experiments workspace](../../ksmt-noodler-experiments/README.md),
-at `C:\Users\danii\ksmt-noodler-experiments`. Its composite Gradle build consumes
-the current solver checkout. The solver repository no longer provides benchmark
-launch tasks, diagnostic runners or Python experiment scripts.
-
-[Migration details](docs/benchmark-migration.md) list the removed and preserved
-components and the hash manifests. Existing local corpora, correctness fixtures,
-historical measurements and provenance remain intact. The
-[historical evidence archive](benchmarks/results/README.md) predates the shared
-hybrid implementation; its measurements are not results for the final build.
+./gradlew :ksmt-noodler:test
+```

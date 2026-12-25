@@ -40,5 +40,4 @@ compatibility entry point. `KNoodlerSolver(ctx, nativeStringSolver)` is the
 separate native-string preprocessing strategy.
 
 The other [Kotlin examples](src/main/kotlin) and [Java examples](src/main/java)
-cover the general KSMT API. Experiment orchestration lives in the sibling
-`ksmt-noodler-experiments` workspace; it is not a library usage example.
+cover the general KSMT API.

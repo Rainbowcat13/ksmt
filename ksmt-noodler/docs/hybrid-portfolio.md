@@ -30,9 +30,8 @@ public single-KContext constructor adapter when registering custom backends.
 
 The runnable example is `examples/src/main/kotlin/NoodlerPortfolioExample.kt`:
 
-```powershell
-$env:JAVA_HOME = 'C:\Program Files\Java\jdk-17'
-.\gradlew.bat -p examples runNoodlerPortfolioExample
+```
+./gradlew -p examples runNoodlerPortfolioExample
 ```
 
 Normally workers inherit `java.class.path`. Embedders that hide dependencies in
