@@ -5,14 +5,14 @@ resolves **all KSMT modules from the parent checkout**, including the local
 Noodler implementation. The dependency versions in `build.gradle.kts` do not
 select older published artifacts while this substitution is enabled.
 
-Use JDK 17, then run these commands from `examples/`:
+Use JDK 17, then run these commands from the repository root:
 
-```powershell
-.\gradlew.bat classes test --console=plain
-.\gradlew.bat runNoodlerHybridExample -PnoodlerBackend=Z3 --console=plain
-.\gradlew.bat runNoodlerHybridExample -PnoodlerBackend=CVC5 --console=plain
-.\gradlew.bat runNoodlerHybridExample -PnoodlerBackend=YICES --console=plain
-.\gradlew.bat runNoodlerPortfolioExample --console=plain
+```
+./gradlew -p examples classes test
+./gradlew -p examples runNoodlerHybridExample -PnoodlerBackend=Z3
+./gradlew -p examples runNoodlerHybridExample -PnoodlerBackend=CVC5
+./gradlew -p examples runNoodlerHybridExample -PnoodlerBackend=YICES
+./gradlew -p examples runNoodlerPortfolioExample
 ```
 
 [NoodlerHybridExample.kt](src/main/kotlin/NoodlerHybridExample.kt) uses ordinary
