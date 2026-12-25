@@ -8,7 +8,7 @@ import io.ksmt.solver.KSolver
 import io.ksmt.sort.KBoolSort
 import io.ksmt.sort.KSort
 import io.ksmt.sort.KStringSort
-import io.ksmt.solver.noodler.NoodlerEncodingTarget
+import io.ksmt.solver.noodler.KNoodlerEncodingTarget
 
 internal const val DEFAULT_MEMBERSHIP_PRUNING_UNITS: Int = 250_000
 
@@ -23,7 +23,7 @@ internal class CandidateRealization(
     private val maxEncodingConstraints: Int,
     private val preprocessing: PreprocessingBudget = PreprocessingBudget(checkpoint = checkpoint),
     private val maxMembershipPruningUnits: Int = DEFAULT_MEMBERSHIP_PRUNING_UNITS,
-    private val encodingTarget: NoodlerEncodingTarget = NoodlerEncodingTarget.INT,
+    private val encodingTarget: KNoodlerEncodingTarget = KNoodlerEncodingTarget.INT,
 ) {
     private val characterEncoding = finiteDomainEncoding(ctx, encodingTarget, MAX_STRING_CODE_POINT)
     private val characters = linkedMapOf<KDecl<KStringSort>, List<KExpr<KSort>>>()

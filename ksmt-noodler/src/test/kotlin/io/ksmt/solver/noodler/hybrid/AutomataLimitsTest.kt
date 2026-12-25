@@ -132,10 +132,10 @@ class AutomataLimitsTest {
     fun detachedModelEvaluationAndValidationUseConfiguredCaps(): Unit = KContext().use { ctx ->
         val literal = ctx.mkStringLiteral("a")
         val assertion = ctx.mkStringInRegexNoSimplify(literal, ctx.mkStringToRegexNoSimplify(literal))
-        val limited = NoodlerYicesModel(ctx, emptyMap(), AutomataLimits(maxStates = 2))
+        val limited = NoodlerModel(ctx, emptyMap(), AutomataLimits(maxStates = 2))
         assertFailsWith<AutomataLimitException> { limited.eval(assertion) }
         assertFailsWith<AutomataLimitException> { limited.validates(listOf(assertion), {}) }
-        val larger = NoodlerYicesModel(ctx, emptyMap(), raised)
+        val larger = NoodlerModel(ctx, emptyMap(), raised)
         assertEquals(ctx.trueExpr, larger.eval(assertion))
         assertTrue(larger.validates(listOf(assertion), {}))
     }

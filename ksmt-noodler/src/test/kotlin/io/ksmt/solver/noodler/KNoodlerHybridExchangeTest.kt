@@ -8,7 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesExchangeTest {
+class KNoodlerHybridExchangeTest {
     @Test
     fun exactCharacterConflictIsLearnedByTheUnboundedSearch() = KContext().use { ctx ->
         with(ctx) {
@@ -19,7 +19,7 @@ class KNoodlerYicesExchangeTest {
             val language = mkRegexUnion(
                 mkStringToRegex(mkStringLiteral("ab")), mkStringToRegex(mkStringLiteral("ba"))
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(listOf(
                     mkEq(x, y),
                     mkEq(mkStringLen(x), mkIntNum(1)),
@@ -37,7 +37,7 @@ class KNoodlerYicesExchangeTest {
     @Test
     fun encodingBudgetDoesNotTurnResourceExhaustionIntoUnsat() = KContext().use { ctx ->
         with(ctx) {
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.configure { maxEncodingConstraints = 0; automataWitnessSearch = false }
                 solver.assert(mkEq(mkStringLen(mkConst("x", stringSort)), mkIntNum(1)))
                 assertEquals(KSolverStatus.UNKNOWN, solver.check(10.seconds))
@@ -56,7 +56,7 @@ class KNoodlerYicesExchangeTest {
                     mkStringInRegex(x, mkStringToRegex(mkStringLiteral(intArrayOf(0x1f600)))),
                     mkEq(mkStringConcat(x, x), mkStringLiteral(intArrayOf(0x1f600, 0x1f600))),
                 )
-                KNoodlerYicesSolver(ctx).use { solver ->
+                KNoodlerHybridYicesSolver(ctx).use { solver ->
                     solver.assert(assertions)
                     assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
                     assertions.forEach { assertEquals(trueExpr, solver.model().eval(it)) }

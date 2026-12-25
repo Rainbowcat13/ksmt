@@ -8,14 +8,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesLengthProjectionTest {
+class KNoodlerHybridLengthProjectionTest {
     @Test
     fun graphBoundsSolveWhereExactProjectionExhaustsStorage() = KContext().use { ctx ->
         with(ctx) {
             val x = mkConst("x", stringSort)
             val word = mkStringLiteral("aaaaaaaaaa")
             for (wrongLength in listOf(false, true)) {
-                KNoodlerYicesSolver(ctx).use { solver ->
+                KNoodlerHybridYicesSolver(ctx).use { solver ->
                     solver.configure { maxAutomataStorage = 55 }
                     solver.assert(mkStringInRegex(x, mkStringToRegex(word)))
                     if (wrongLength) solver.assert(mkEq(mkStringLen(x), mkIntNum(9)))
@@ -36,7 +36,7 @@ class KNoodlerYicesLengthProjectionTest {
     fun graphCongruenceRejectsImpossibleLengthWithoutCharacterEncoding() = KContext().use { ctx ->
         with(ctx) {
             val x = mkConst("x", stringSort)
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.configure { maxEncodingConstraints = 0 }
                 val cycle = mkRegexStar(mkStringToRegex(mkStringLiteral("abcdef")))
                 solver.assert(mkStringInRegex(mkStringConcat(mkStringLiteral("!"), x), cycle))
@@ -53,7 +53,7 @@ class KNoodlerYicesLengthProjectionTest {
             val x = mkConst("x", stringSort)
             val even = mkRegexStar(mkRegexPower(2, mkRegexAllChar()))
             val membership = mkStringInRegex(x, even)
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(mkNot(membership))
                 solver.assert(mkEq(mkStringLen(x), mkIntNum(3)))
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
@@ -69,7 +69,7 @@ class KNoodlerYicesLengthProjectionTest {
 
     @Test
     fun lengthPolicyConfigurationIsCopiedAndSettable() {
-        val configuration = NoodlerYicesConfiguration()
+        val configuration = KNoodlerHybridSolverConfigurationImpl()
         assertTrue(configuration.adaptiveLengthProjection)
         configuration.setBoolParameter("noodler.adaptiveLengthProjection", false)
         assertEquals(false, configuration.copy().adaptiveLengthProjection)
@@ -83,7 +83,7 @@ class KNoodlerYicesLengthProjectionTest {
                 mkStringToRegex(mkStringLiteral(character)),
                 mkRegexStar(mkStringToRegex(mkStringLiteral(character.repeat(period)))),
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.configure { maxEncodingConstraints = 0 }
                 solver.assert(mkStringInRegex(x, mkRegexUnion(branch("a", 17), branch("b", 19))))
                 solver.assert(mkEq(mkStringLen(x), mkIntNum(2)))

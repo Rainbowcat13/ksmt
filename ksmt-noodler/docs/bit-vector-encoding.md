@@ -1,6 +1,6 @@
 # Finite-domain bit-vector realization
 
-`KNoodlerHybridSolver.configure { encodingTarget = NoodlerEncodingTarget.BV }` changes generated
+`KNoodlerHybridSolver.configure { encodingTarget = KNoodlerEncodingTarget.BV }` changes generated
 character and DFA-state terms in exact fixed-length realization. The default `INT` target uses
 mathematical integer terms. Backend selection is independent of this setting.
 

@@ -4,7 +4,7 @@ import io.ksmt.KContext
 import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.noodler.KNoodlerBackend
 import io.ksmt.solver.noodler.KNoodlerHybridSolver
-import io.ksmt.solver.noodler.NoodlerEncodingTarget
+import io.ksmt.solver.noodler.KNoodlerEncodingTarget
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -59,7 +59,7 @@ class BitVectorRealizationTest {
             val x = mkConst("x", stringSort)
             val variable = listOf(StringTermPart.Variable(x.decl))
             val points = listOf(0, 0xffff, 0x10000, 0x1ffff, 0x20000, MAX_STRING_CODE_POINT)
-            for (backend in KNoodlerBackend.values()) for (target in NoodlerEncodingTarget.values()) {
+            for (backend in KNoodlerBackend.values()) for (target in KNoodlerEncodingTarget.values()) {
                 for (point in points) backend.create(this).use { solver ->
                     val encoder = CandidateRealization(this, solver, mapOf(x.decl to 1), {}, 10, 1_000,
                         encodingTarget = target)
@@ -89,7 +89,7 @@ class BitVectorRealizationTest {
                     listOf(Transition(0, MAX_STRING_CODE_POINT, (source + 1) % states))
                 }, 0, setOf(0))
                 for (length in 0..5) for (positive in listOf(false, true)) {
-                    for (backend in KNoodlerBackend.values()) for (target in NoodlerEncodingTarget.values()) {
+                    for (backend in KNoodlerBackend.values()) for (target in KNoodlerEncodingTarget.values()) {
                         backend.create(this).use { solver ->
                             val encoder = CandidateRealization(this, solver, mapOf(x.decl to length), {}, 20,
                                 1_000, maxMembershipPruningUnits = 0, encodingTarget = target)
@@ -104,7 +104,7 @@ class BitVectorRealizationTest {
                 }
             }
             // Sharing must forbid x.x = two different characters, including above 16 bits.
-            for (target in NoodlerEncodingTarget.values()) for (pruning in listOf(0, 250_000)) {
+            for (target in KNoodlerEncodingTarget.values()) for (pruning in listOf(0, 250_000)) {
                 KNoodlerBackend.Z3.create(this).use { solver ->
                     val encoder = CandidateRealization(this, solver, mapOf(x.decl to 1), {}, 10, 1_000,
                         maxMembershipPruningUnits = pruning, encodingTarget = target)
@@ -130,7 +130,7 @@ class BitVectorRealizationTest {
                 mkStringInRegex(x, mkRegexRange(mkStringLiteral(intArrayOf(0x20000)),
                     mkStringLiteral(intArrayOf(MAX_STRING_CODE_POINT)))),
             )
-            for (backend in KNoodlerBackend.values()) for (target in NoodlerEncodingTarget.values()) {
+            for (backend in KNoodlerBackend.values()) for (target in KNoodlerEncodingTarget.values()) {
                 KNoodlerHybridSolver(this, backend).use { solver ->
                     solver.configure { encodingTarget = target; automataWitnessSearch = false }
                     solver.assert(assertions)
@@ -149,7 +149,7 @@ class BitVectorRealizationTest {
     fun finiteResourceFailureNeverBecomesGlobalUnsat() = KContext().use { ctx ->
         with(ctx) {
             val x = mkConst("x", stringSort)
-            for (target in NoodlerEncodingTarget.values()) KNoodlerHybridSolver(this).use { solver ->
+            for (target in KNoodlerEncodingTarget.values()) KNoodlerHybridSolver(this).use { solver ->
                 solver.configure {
                     encodingTarget = target
                     maxCharacterPositions = 2

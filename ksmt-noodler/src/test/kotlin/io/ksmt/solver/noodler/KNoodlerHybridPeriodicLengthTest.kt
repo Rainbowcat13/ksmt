@@ -9,7 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesPeriodicLengthTest {
+class KNoodlerHybridPeriodicLengthTest {
     @Test
     fun commutingPowersExcludeDisequalityForAllLengthsWithoutCharacterEncoding() = KContext().use { ctx ->
         with(ctx) {
@@ -20,7 +20,7 @@ class KNoodlerYicesPeriodicLengthTest {
                 val language = mkRegexStar(mkStringToRegex(mkStringLiteral(period)))
                 val left = mkStringConcat(x, mkStringConcat(y, mkStringConcat(z, mkStringConcat(x, x))))
                 val right = mkStringConcat(x, mkStringConcat(y, mkStringConcat(x, mkStringConcat(z, x))))
-                KNoodlerYicesSolver(ctx).use { solver ->
+                KNoodlerHybridYicesSolver(ctx).use { solver ->
                     solver.configure { maxEncodingConstraints = 0; automataWitnessSearch = false }
                     solver.assert(listOf(
                         mkStringInRegex(x, language), mkStringInRegex(y, language), mkStringInRegex(z, language),
@@ -46,7 +46,7 @@ class KNoodlerYicesPeriodicLengthTest {
                 mkStringInRegex(x, language), mkStringInRegex(y, language), mkNot(mkEq(x, y)),
                 mkEq(mkStringLen(x), mkIntNum(2)), mkEq(mkStringLen(y), mkIntNum(4)),
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(assertions)
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
                 assertTrue(assertNotNull(solver.lastCheckStatistics).periodicLengthLemmas > 0)
@@ -74,7 +74,7 @@ class KNoodlerYicesPeriodicLengthTest {
                     mkEq(mkStringLen(x), mkIntNum(first.length)),
                     mkEq(mkStringLen(y), mkStringLen(x)), mkNot(mkEq(x, y)),
                 )
-                KNoodlerYicesSolver(ctx).use { solver ->
+                KNoodlerHybridYicesSolver(ctx).use { solver ->
                     solver.assert(assertions)
                     assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
                     assertEquals(0, assertNotNull(solver.lastCheckStatistics).periodicLengthLemmas)
@@ -92,7 +92,7 @@ class KNoodlerYicesPeriodicLengthTest {
             val language = mkRegexUnion(
                 mkStringToRegex(mkStringLiteral("ab")), mkStringToRegex(mkStringLiteral("ba")),
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(listOf(mkStringInRegex(x, language), mkStringInRegex(y, language), mkNot(mkEq(x, y))))
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
                 assertEquals(0, assertNotNull(solver.lastCheckStatistics).periodicLengthLemmas)
@@ -108,7 +108,7 @@ class KNoodlerYicesPeriodicLengthTest {
             val choose = mkConst("choose", boolSort)
             val language = mkRegexStar(mkStringToRegex(mkStringLiteral("a")))
             val inequality = mkNot(mkEq(mkStringConcat(x, y), mkStringConcat(y, x)))
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(listOf(mkStringInRegex(x, language), mkStringInRegex(y, language),
                     mkOr(choose, inequality)))
                 assertEquals(KSolverStatus.UNSAT, solver.checkWithAssumptions(listOf(mkNot(choose)), 10.seconds))
@@ -125,7 +125,7 @@ class KNoodlerYicesPeriodicLengthTest {
             val x = mkConst("x", stringSort)
             val y = mkConst("y", stringSort)
             val unequal = mkNot(mkEq(mkStringConcat(x, y), mkStringConcat(y, x)))
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(listOf(unequal, mkEq(mkStringLen(x), mkIntNum(1)),
                     mkEq(mkStringLen(y), mkIntNum(1))))
                 solver.push()

@@ -28,7 +28,7 @@ class KNoodlerPortfolioTest {
     fun backendWorkersSerializeBothEncodingTargets() {
         KSolverRunnerManager(workerPoolSize = 3).use { manager ->
             backends.forEach { manager.registerSolver(it, KNoodlerHybridSolverUniversalConfiguration::class) }
-            for (backend in backends) for (target in NoodlerEncodingTarget.values()) KContext().use { ctx ->
+            for (backend in backends) for (target in KNoodlerEncodingTarget.values()) KContext().use { ctx ->
                 manager.createSolver(ctx, backend).use { solver ->
                     solver.configure { encodingTarget = target; automataWitnessSearch = false }
                     val x = ctx.mkConst("x", ctx.stringSort)
@@ -162,7 +162,7 @@ class KNoodlerPortfolioTest {
     class RecoveringWorker(ctx: KContext) : KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3) {
         private var marker: Path? = null
         override fun configure(configurator: KNoodlerHybridSolverConfiguration.() -> Unit) {
-            val values = object : KNoodlerHybridSolverConfiguration by NoodlerYicesConfiguration() {
+            val values = object : KNoodlerHybridSolverConfiguration by KNoodlerHybridSolverConfigurationImpl() {
                 override fun setStringParameter(param: String, value: String) {
                     require(param == "test.firstCheck")
                     marker = Path.of(value)
@@ -202,7 +202,7 @@ class KNoodlerPortfolioTest {
         private val stopped = AtomicBoolean()
         private var marker: Path? = null
         override fun configure(configurator: KNoodlerHybridSolverConfiguration.() -> Unit) {
-            val values = object : KNoodlerHybridSolverConfiguration by NoodlerYicesConfiguration() {
+            val values = object : KNoodlerHybridSolverConfiguration by KNoodlerHybridSolverConfigurationImpl() {
                 override fun setStringParameter(param: String, value: String) {
                     require(param == "test.startedMarker")
                     marker = Path.of(value)

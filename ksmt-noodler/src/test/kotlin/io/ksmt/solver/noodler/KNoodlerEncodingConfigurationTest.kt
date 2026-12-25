@@ -16,18 +16,18 @@ import kotlin.time.Duration
 class KNoodlerEncodingConfigurationTest {
     @Test
     fun integerDefaultAndIndependentCopy() {
-        val original = NoodlerYicesConfiguration()
-        assertEquals(NoodlerEncodingTarget.INT, original.encodingTarget)
-        val copy = original.copy().apply { encodingTarget = NoodlerEncodingTarget.BV }
-        assertEquals(NoodlerEncodingTarget.INT, original.encodingTarget)
-        assertEquals(NoodlerEncodingTarget.BV, copy.encodingTarget)
+        val original = KNoodlerHybridSolverConfigurationImpl()
+        assertEquals(KNoodlerEncodingTarget.INT, original.encodingTarget)
+        val copy = original.copy().apply { encodingTarget = KNoodlerEncodingTarget.BV }
+        assertEquals(KNoodlerEncodingTarget.INT, original.encodingTarget)
+        assertEquals(KNoodlerEncodingTarget.BV, copy.encodingTarget)
     }
 
     @Test
     fun encodingParameterIsExplicitAndRejectsUnknownTargets() {
-        val configuration = NoodlerYicesConfiguration()
+        val configuration = KNoodlerHybridSolverConfigurationImpl()
         configuration.setStringParameter("noodler.encodingTarget", "bv")
-        assertEquals(NoodlerEncodingTarget.BV, configuration.encodingTarget)
+        assertEquals(KNoodlerEncodingTarget.BV, configuration.encodingTarget)
         assertFailsWith<KSolverUnsupportedParameterException> {
             configuration.setStringParameter("noodler.encodingTarget", "16bit")
         }
@@ -38,9 +38,9 @@ class KNoodlerEncodingConfigurationTest {
 
     @Test
     fun backendParametersAreIndependentOfEncodingAndAreCopied() {
-        val configuration = NoodlerYicesConfiguration().apply {
+        val configuration = KNoodlerHybridSolverConfigurationImpl().apply {
             setStringParameter("backend-option", "value")
-            encodingTarget = NoodlerEncodingTarget.BV
+            encodingTarget = KNoodlerEncodingTarget.BV
         }
         val backend = ConfigurationOnlySolver()
         configuration.copy().configure(backend)
@@ -50,7 +50,7 @@ class KNoodlerEncodingConfigurationTest {
 
     @Test
     fun legacyYicesOptionsRejectOtherBackends() {
-        val configuration = NoodlerYicesConfiguration().apply { setYicesOption("mode", "push-pop") }
+        val configuration = KNoodlerHybridSolverConfigurationImpl().apply { setYicesOption("mode", "push-pop") }
         assertFailsWith<KSolverUnsupportedParameterException> { configuration.configure(ConfigurationOnlySolver()) }
     }
 

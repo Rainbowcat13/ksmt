@@ -16,7 +16,7 @@ import io.ksmt.sort.KBoolSort
 import io.ksmt.sort.KSort
 
 /** Fully detached model. Ground membership needs evaluation beyond the core string simplifier. */
-internal class NoodlerYicesModel(
+internal class NoodlerModel(
     ctx: KContext, interpretations: Map<KDecl<*>, KFuncInterp<*>>,
     private val limits: AutomataLimits = AutomataLimits(),
 ) :
@@ -43,7 +43,7 @@ internal class NoodlerYicesModel(
     private fun evaluator(
         complete: Boolean, checkpoint: () -> Unit = {}, budget: PreprocessingBudget? = null,
     ): KModelEvaluator =
-        object : KModelEvaluator(ctx, this@NoodlerYicesModel, complete) {
+        object : KModelEvaluator(ctx, this@NoodlerModel, complete) {
         private val regex = RegexAutomata(checkpoint, budget ?: PreprocessingBudget(checkpoint = checkpoint), limits)
 
         override fun <T : KSort> exprTransformationRequired(expr: KExpr<T>): Boolean {

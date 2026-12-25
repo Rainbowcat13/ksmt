@@ -5,8 +5,8 @@ import io.ksmt.expr.KExpr
 import io.ksmt.expr.KStringLiteralExpr
 import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.model.KModelImpl
-import io.ksmt.solver.noodler.KNoodlerYicesSolver
-import io.ksmt.solver.noodler.checkNoodlerYicesSupport
+import io.ksmt.solver.noodler.KNoodlerHybridYicesSolver
+import io.ksmt.solver.noodler.checkNoodlerHybridSupport
 import io.ksmt.sort.KBoolSort
 import io.ksmt.sort.KRegexSort
 import io.ksmt.sort.KStringSort
@@ -56,7 +56,7 @@ class HybridPreprocessingTest {
         var word: KExpr<KStringSort> = ctx.mkStringLiteral("a")
         repeat(80) { word = ctx.mkStringConcatNoSimplify(word, word) }
         val original = ctx.mkEqNoSimplify(word, ctx.mkConst("x", ctx.stringSort))
-        assertNull(checkNoodlerYicesSupport(listOf(original)))
+        assertNull(checkNoodlerHybridSupport(listOf(original)))
         val abstraction = StringAbstraction(ctx, RegexAutomata(), {}, PreprocessingBudget(10_000))
 
         val failure = assertFailsWith<PreprocessingLimitException> { abstraction.translate(original) }
@@ -98,8 +98,8 @@ class HybridPreprocessingTest {
         val variable = ctx.mkConst("p", ctx.boolSort)
         var assertion: KExpr<KBoolSort> = variable
         repeat(DEEP_INPUT_SIZE) { assertion = ctx.mkAndNoSimplify(assertion, variable) }
-        assertNull(checkNoodlerYicesSupport(listOf(assertion)))
-        KNoodlerYicesSolver(ctx).use { solver ->
+        assertNull(checkNoodlerHybridSupport(listOf(assertion)))
+        KNoodlerHybridYicesSolver(ctx).use { solver ->
             solver.assert(assertion)
             assertEquals(KSolverStatus.SAT, solver.check(20.seconds))
             assertEquals(ctx.trueExpr, solver.model().eval(variable))
@@ -111,7 +111,7 @@ class HybridPreprocessingTest {
         var word: KExpr<KStringSort> = ctx.mkStringLiteral("a")
         repeat(1_000) { word = ctx.mkStringConcatNoSimplify(word, ctx.mkStringLiteral("a")) }
         val assertion = ctx.mkEqNoSimplify(ctx.mkStringLenNoSimplify(word), ctx.mkIntNum(1_001))
-        val model = NoodlerYicesModel(ctx, emptyMap())
+        val model = NoodlerModel(ctx, emptyMap())
 
         val failure = assertFailsWith<PreprocessingLimitException> {
             model.validates(listOf(assertion), {}, PreprocessingBudget(10_000))
@@ -123,7 +123,7 @@ class HybridPreprocessingTest {
     fun validationResourceExhaustionIsUnknownAndCheckLocal(): Unit = KContext().use { ctx ->
         var word: KExpr<KStringSort> = ctx.mkStringLiteral("a")
         repeat(1_000) { word = ctx.mkStringConcatNoSimplify(word, ctx.mkStringLiteral("a")) }
-        KNoodlerYicesSolver(ctx).use { solver ->
+        KNoodlerHybridYicesSolver(ctx).use { solver ->
             solver.configure { maxPreprocessingUnits = 50_000 }
             solver.push()
             solver.assert(ctx.mkEqNoSimplify(ctx.mkStringLenNoSimplify(word), ctx.mkIntNum(1_001)))
@@ -137,7 +137,7 @@ class HybridPreprocessingTest {
 
     @Test
     fun configuredZeroBudgetIsAnExplicitUnknown(): Unit = KContext().use { ctx ->
-        KNoodlerYicesSolver(ctx).use { solver ->
+        KNoodlerHybridYicesSolver(ctx).use { solver ->
             solver.configure { setIntParameter("noodler.maxPreprocessingUnits", 0) }
             solver.assert(ctx.trueExpr)
             assertEquals(KSolverStatus.UNKNOWN, solver.check(20.seconds))
@@ -152,7 +152,7 @@ class HybridPreprocessingTest {
             ctx.mkStringLiteral(expected.copyOfRange(0, 2)), ctx.mkStringLiteral(expected.copyOfRange(2, 4))
         )
         val variable = ctx.mkConst("unicode", ctx.stringSort)
-        KNoodlerYicesSolver(ctx).use { solver ->
+        KNoodlerHybridYicesSolver(ctx).use { solver ->
             solver.assert(ctx.mkEqNoSimplify(variable, word))
             solver.assert(ctx.mkEqNoSimplify(ctx.mkStringLenNoSimplify(variable), ctx.mkIntNum(4)))
             assertEquals(KSolverStatus.SAT, solver.check(20.seconds))
@@ -164,8 +164,8 @@ class HybridPreprocessingTest {
     @Test
     fun syntaxCheckerRejectsUnsupportedAndSymbolicRegexWithoutCompilingAutomata(): Unit = KContext().use { ctx ->
         val string = ctx.mkConst("x", ctx.stringSort)
-        assertTrue(checkNoodlerYicesSupport(listOf(ctx.mkStringContains(string, ctx.mkStringLiteral("a")))) != null)
-        assertTrue(checkNoodlerYicesSupport(listOf(ctx.mkStringInRegex(string, ctx.mkStringToRegex(string)))) != null)
+        assertTrue(checkNoodlerHybridSupport(listOf(ctx.mkStringContains(string, ctx.mkStringLiteral("a")))) != null)
+        assertTrue(checkNoodlerHybridSupport(listOf(ctx.mkStringInRegex(string, ctx.mkStringToRegex(string)))) != null)
     }
 
     companion object {

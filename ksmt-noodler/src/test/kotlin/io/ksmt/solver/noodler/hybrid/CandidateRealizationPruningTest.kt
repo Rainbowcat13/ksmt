@@ -2,7 +2,7 @@ package io.ksmt.solver.noodler.hybrid
 
 import io.ksmt.KContext
 import io.ksmt.solver.KSolverStatus
-import io.ksmt.solver.noodler.KNoodlerYicesSolver
+import io.ksmt.solver.noodler.KNoodlerHybridYicesSolver
 import io.ksmt.solver.yices.KYicesSolver
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -66,7 +66,7 @@ class CandidateRealizationPruningTest {
                 val x = mkConst("x", stringSort)
                 val word = mkStringLiteral("a".repeat(40))
                 for (positive in listOf(false, true)) {
-                    KNoodlerYicesSolver(ctx).use { solver ->
+                    KNoodlerHybridYicesSolver(ctx).use { solver ->
                         solver.configure { maxEncodingConstraints = 300; automataWitnessSearch = false }
                         val language = mkStringToRegex(word).let { if (positive) it else mkRegexComplement(it) }
                         val membership = mkStringInRegex(x, language)

@@ -22,7 +22,7 @@ import io.ksmt.solver.noodler.hybrid.CandidateRealization
 import io.ksmt.solver.noodler.hybrid.HybridCheckControl
 import io.ksmt.solver.noodler.hybrid.HybridIncomplete
 import io.ksmt.solver.noodler.hybrid.NoodlerRefiner
-import io.ksmt.solver.noodler.hybrid.NoodlerYicesModel
+import io.ksmt.solver.noodler.hybrid.NoodlerModel
 import io.ksmt.solver.noodler.hybrid.PeriodicWordEquality
 import io.ksmt.solver.noodler.hybrid.PreprocessingBudget
 import io.ksmt.solver.noodler.hybrid.PreprocessingLimitException
@@ -60,7 +60,7 @@ open class KNoodlerHybridSolver(
 
     private val assertions = arrayListOf<Assertion>()
     private val scopes = ArrayDeque<Int>()
-    private var configuration = NoodlerYicesConfiguration()
+    private var configuration = KNoodlerHybridSolverConfigurationImpl()
     private var configuredContextUsed = false
     private var closed = false
     private val checking = AtomicBoolean(false)
@@ -668,7 +668,7 @@ open class KNoodlerHybridSolver(
         candidate: KModel,
         strings: Map<KDecl<KStringSort>, IntArray>,
         limits: AutomataLimits,
-    ): NoodlerYicesModel {
+    ): NoodlerModel {
         val interpretations = linkedMapOf<KDecl<*>, KFuncInterp<*>>()
         for (declaration in abstraction.originalDeclarations) {
             val value = if (declaration.sort is KStringSort) {
@@ -680,7 +680,7 @@ open class KNoodlerHybridSolver(
                 declaration as KDecl<KSort>, emptyList(), value as KExpr<KSort>
             )
         }
-        return NoodlerYicesModel(ctx, interpretations, limits)
+        return NoodlerModel(ctx, interpretations, limits)
     }
 
     private fun nativeCheck(

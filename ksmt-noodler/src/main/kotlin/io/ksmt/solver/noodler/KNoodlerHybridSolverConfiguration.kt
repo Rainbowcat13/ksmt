@@ -16,7 +16,7 @@ import io.ksmt.solver.yices.KYicesSolverConfiguration
  * Both targets preserve the complete SMT-LIB character domain. Neither changes original integer
  * arithmetic or the unbounded integer length search into wrapping arithmetic.
  */
-enum class NoodlerEncodingTarget { INT, BV }
+enum class KNoodlerEncodingTarget { INT, BV }
 
 /**
  * Configuration for the shared hybrid algorithm. Configure before the first check; assertions may
@@ -24,8 +24,8 @@ enum class NoodlerEncodingTarget { INT, BV }
  * Resource limits never change string semantics: exhaustion produces UNKNOWN.
  */
 interface KNoodlerHybridSolverConfiguration : KSolverConfiguration {
-    /** Generated character values and DFA state identifiers only. Defaults to [NoodlerEncodingTarget.INT]. */
-    var encodingTarget: NoodlerEncodingTarget
+    /** Generated character values and DFA state identifiers only. Defaults to [KNoodlerEncodingTarget.INT]. */
+    var encodingTarget: KNoodlerEncodingTarget
 
     var maxIdleRounds: Int
 
@@ -67,8 +67,8 @@ interface KNoodlerHybridSolverConfiguration : KSolverConfiguration {
 /** Source compatibility for the former Yices-specific hybrid entry point. */
 typealias KNoodlerYicesSolverConfiguration = KNoodlerHybridSolverConfiguration
 
-internal class NoodlerYicesConfiguration : KNoodlerHybridSolverConfiguration {
-    override var encodingTarget: NoodlerEncodingTarget = NoodlerEncodingTarget.INT
+internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfiguration {
+    override var encodingTarget: KNoodlerEncodingTarget = KNoodlerEncodingTarget.INT
     override var maxIdleRounds: Int = 2
         set(value) {
             require(value > 0) { "maxIdleRounds must be positive" }
@@ -134,7 +134,7 @@ internal class NoodlerYicesConfiguration : KNoodlerHybridSolverConfiguration {
     override fun setStringParameter(param: String, value: String) {
         when {
             param == "noodler.encodingTarget" -> {
-                encodingTarget = NoodlerEncodingTarget.values().firstOrNull { it.name.equals(value, ignoreCase = true) }
+                encodingTarget = KNoodlerEncodingTarget.values().firstOrNull { it.name.equals(value, ignoreCase = true) }
                     ?: throw KSolverUnsupportedParameterException("Unsupported Noodler encoding target: $value")
             }
             param.startsWith("yices.") -> setYicesOption(param.removePrefix("yices."), value)
@@ -176,7 +176,7 @@ internal class NoodlerYicesConfiguration : KNoodlerHybridSolverConfiguration {
         }
     }
 
-    fun copy(): NoodlerYicesConfiguration = NoodlerYicesConfiguration().also {
+    fun copy(): KNoodlerHybridSolverConfigurationImpl = KNoodlerHybridSolverConfigurationImpl().also {
         it.encodingTarget = encodingTarget
         it.maxIdleRounds = maxIdleRounds
         it.maxCharacterPositions = maxCharacterPositions

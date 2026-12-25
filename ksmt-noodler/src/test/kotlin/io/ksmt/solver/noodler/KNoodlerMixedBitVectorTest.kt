@@ -161,7 +161,7 @@ class KNoodlerMixedBitVectorTest {
     }
 
     private fun acrossConfigurations(block: KContext.(KNoodlerHybridSolver) -> Unit) {
-        for (backend in KNoodlerBackend.values()) for (target in NoodlerEncodingTarget.values()) {
+        for (backend in KNoodlerBackend.values()) for (target in KNoodlerEncodingTarget.values()) {
             KContext().use { ctx ->
                 KNoodlerHybridSolver(ctx, backend).use { solver ->
                     solver.configure {

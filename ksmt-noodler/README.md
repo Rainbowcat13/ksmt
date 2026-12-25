@@ -13,7 +13,7 @@ preprocessing strategy.
 ```kotlin
 KContext().use { ctx ->
     KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3).use { solver ->
-        solver.configure { encodingTarget = NoodlerEncodingTarget.BV }
+        solver.configure { encodingTarget = KNoodlerEncodingTarget.BV }
         val text = ctx.mkConst("text", ctx.stringSort)
         solver.assert(ctx.mkEq(text, ctx.mkStringLiteral("hello")))
         check(solver.check() == KSolverStatus.SAT)

@@ -6,7 +6,7 @@ The shared hybrid algorithm accepts ordinary KSMT string assertions. Select its 
 ```kotlin
 KNoodlerHybridSolver(ctx, KNoodlerBackend.Z3).use { solver ->
     solver.configure {
-        encodingTarget = NoodlerEncodingTarget.BV
+        encodingTarget = KNoodlerEncodingTarget.BV
     }
     solver.assert(ctx.mkEq(ctx.mkStringLen(x), ctx.mkIntNum(3)))
     solver.check()

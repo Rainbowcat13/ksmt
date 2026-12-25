@@ -9,7 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesAutomataWitnessTest {
+class KNoodlerHybridAutomataWitnessTest {
     @Test
     fun automataConstructAJointWitnessWithoutCharacterEncoding() = KContext().use { ctx ->
         with(ctx) {
@@ -21,7 +21,7 @@ class KNoodlerYicesAutomataWitnessTest {
                 mkEq(y, mkStringConcat(x, x)),
                 mkEq(mkStringLen(x), mkIntNum(3)),
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.configure { maxEncodingConstraints = 0 }
                 solver.assert(assertions)
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
@@ -52,7 +52,7 @@ class KNoodlerYicesAutomataWitnessTest {
             val assertions = listOf(
                 mkStringInRegex(x, alphabet), mkStringInRegex(y, alphabet), mkNot(mkEq(x, y)),
             )
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(assertions)
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
                 val stats = assertNotNull(solver.lastCheckStatistics)
@@ -76,7 +76,7 @@ class KNoodlerYicesAutomataWitnessTest {
         with(ctx) {
             val x = mkConst("x", stringSort)
             val y = mkConst("y", stringSort)
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.assert(listOf(
                     mkStringInRegex(x, mkRegexUnion(
                         mkStringToRegex(mkStringLiteral("ab")), mkStringToRegex(mkStringLiteral("ba")),
@@ -99,7 +99,7 @@ class KNoodlerYicesAutomataWitnessTest {
     fun switchRetainsOriginalCharacterRealization() = KContext().use { ctx ->
         with(ctx) {
             val x = mkConst("x", stringSort)
-            KNoodlerYicesSolver(ctx).use { solver ->
+            KNoodlerHybridYicesSolver(ctx).use { solver ->
                 solver.configure { setBoolParameter("noodler.automataWitnessSearch", false) }
                 solver.assert(mkEq(x, mkStringLiteral("ab")))
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))

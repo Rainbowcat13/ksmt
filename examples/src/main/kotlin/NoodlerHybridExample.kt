@@ -3,18 +3,18 @@ import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.noodler.KNoodlerBackend
 import io.ksmt.solver.noodler.KNoodlerBackendFactory
 import io.ksmt.solver.noodler.KNoodlerHybridSolver
-import io.ksmt.solver.noodler.NoodlerEncodingTarget
+import io.ksmt.solver.noodler.KNoodlerEncodingTarget
 import kotlin.time.Duration.Companion.seconds
 
 /** Choose Z3, CVC5 or YICES through -PnoodlerBackend in the examples build. */
 fun main(args: Array<String>) {
     val backend = KNoodlerBackend.valueOf(args.firstOrNull() ?: "Z3")
-    for (target in NoodlerEncodingTarget.values()) ordinaryStrings(backend, target)
+    for (target in KNoodlerEncodingTarget.values()) ordinaryStrings(backend, target)
     mixedStringAndBitVector(backend)
     solverFreeUnsat()
 }
 
-private fun ordinaryStrings(backend: KNoodlerBackend, target: NoodlerEncodingTarget) = KContext().use { ctx ->
+private fun ordinaryStrings(backend: KNoodlerBackend, target: KNoodlerEncodingTarget) = KContext().use { ctx ->
     with(ctx) {
         val x = mkConst("x", stringSort)
         KNoodlerHybridSolver(this, backend).use { solver ->

@@ -10,10 +10,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 
-class KNoodlerYicesControlTest {
+class KNoodlerHybridControlTest {
     @Test
     fun testDefaultIdleLimitStopsAfterTwoCompleteIdleRounds() {
-        val configuration = NoodlerYicesConfiguration()
+        val configuration = KNoodlerHybridSolverConfigurationImpl()
         assertEquals(2, configuration.maxIdleRounds)
         val progress = IdleRoundTracker(configuration.maxIdleRounds)
 

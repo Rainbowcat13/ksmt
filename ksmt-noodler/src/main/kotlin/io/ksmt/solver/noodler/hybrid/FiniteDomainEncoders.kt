@@ -5,7 +5,7 @@ import io.ksmt.expr.KBitVecValue
 import io.ksmt.expr.KExpr
 import io.ksmt.expr.KIntNumExpr
 import io.ksmt.solver.KModel
-import io.ksmt.solver.noodler.NoodlerEncodingTarget
+import io.ksmt.solver.noodler.KNoodlerEncodingTarget
 import io.ksmt.sort.KBvSort
 import io.ksmt.sort.KIntSort
 import io.ksmt.sort.KSort
@@ -15,10 +15,10 @@ import io.ksmt.utils.BvUtils.toBigIntegerUnsigned
 /** Erasure is confined here; each domain creates and consumes terms of its own exact sort. */
 @Suppress("UNCHECKED_CAST")
 internal fun finiteDomainEncoding(
-    ctx: KContext, target: NoodlerEncodingTarget, maximumValue: Int,
+    ctx: KContext, target: KNoodlerEncodingTarget, maximumValue: Int,
 ): FiniteDomainEncoding<KSort> = when (target) {
-    NoodlerEncodingTarget.INT -> IntegerFiniteDomainEncoding(ctx, maximumValue)
-    NoodlerEncodingTarget.BV -> BitVectorFiniteDomainEncoding(ctx, maximumValue)
+    KNoodlerEncodingTarget.INT -> IntegerFiniteDomainEncoding(ctx, maximumValue)
+    KNoodlerEncodingTarget.BV -> BitVectorFiniteDomainEncoding(ctx, maximumValue)
 } as FiniteDomainEncoding<KSort>
 
 internal class IntegerFiniteDomainEncoding(

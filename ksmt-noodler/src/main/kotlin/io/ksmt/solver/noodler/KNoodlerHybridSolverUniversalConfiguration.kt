@@ -7,9 +7,9 @@ import io.ksmt.solver.KTheory
 class KNoodlerHybridSolverUniversalConfiguration(
     private val builder: KSolverUniversalConfigurationBuilder,
 ) : KNoodlerHybridSolverConfiguration {
-    private val values = NoodlerYicesConfiguration()
+    private val values = KNoodlerHybridSolverConfigurationImpl()
 
-    override var encodingTarget: NoodlerEncodingTarget
+    override var encodingTarget: KNoodlerEncodingTarget
         get() = values.encodingTarget
         set(value) {
             values.encodingTarget = value

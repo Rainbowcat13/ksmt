@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesStableRefinementTest {
+class KNoodlerHybridStableRefinementTest {
     @Test
     fun stableLanguagesAreReusedAcrossDifferentLengthCandidatesAndResetBetweenChecks() =
         KContext(simplificationMode = KContext.SimplificationMode.NO_SIMPLIFY).use { ctx ->
@@ -15,7 +15,7 @@ class KNoodlerYicesStableRefinementTest {
                 val x = mkConst("x", stringSort)
                 val y = mkConst("y", stringSort)
                 val unary = mkRegexStar(mkStringToRegex(mkStringLiteral("a")))
-                KNoodlerYicesSolver(ctx).use { solver ->
+                KNoodlerHybridYicesSolver(ctx).use { solver ->
                     solver.configure { periodicLengthReasoning = false }
                     solver.assert(listOf(
                         mkStringInRegex(x, unary), mkStringInRegex(y, unary),

@@ -18,10 +18,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-class KNoodlerYicesSearchPolicyTest {
+class KNoodlerHybridSearchPolicyTest {
     @Test
     fun baselinePoliciesRemainDisabled(): Unit {
-        val configuration = NoodlerYicesConfiguration()
+        val configuration = KNoodlerHybridSolverConfigurationImpl()
         assertFalse(configuration.optionalPreprocessing)
         assertFalse(configuration.smallFirstSearch)
         assertEquals(2, configuration.maxIdleRounds)
@@ -56,7 +56,7 @@ class KNoodlerYicesSearchPolicyTest {
     @Test
     fun boundedUnsatCanLeadToLargerSat(): Unit = KContext().use {
         val x = it.mkConst("x", it.stringSort)
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure { smallFirstSearch = true }
             solver.assert(it.mkEq(x, it.mkStringLiteral("abc")))
             assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
@@ -73,7 +73,7 @@ class KNoodlerYicesSearchPolicyTest {
 
     @Test
     fun emptyAndPureArithmeticInputsHaveZeroTotalStringLength(): Unit = KContext().use {
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure { smallFirstSearch = true; optionalPreprocessing = true }
             assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
             assertEquals("0", requireNotNull(solver.lastCheckStatistics).lastCandidateTotalLength)
@@ -90,7 +90,7 @@ class KNoodlerYicesSearchPolicyTest {
     @Test
     fun exhaustedOperationalBoundIsUnknown(): Unit = KContext().use {
         val x = it.mkConst("x", it.stringSort)
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure { smallFirstSearch = true; maxCharacterPositions = 2 }
             solver.assert(it.mkEq(it.mkStringLen(x), it.mkIntNum(3)))
             assertEquals(KSolverStatus.UNKNOWN, solver.check(10.seconds))
@@ -105,13 +105,13 @@ class KNoodlerYicesSearchPolicyTest {
         val word = it.mkStringLiteral("aaaaaaaaaa")
         val assertion = it.mkStringInRegex(x, it.mkStringToRegex(word))
         // This literal DFA fits in 55 entries; its accepted-length subset enumeration does not.
-        KNoodlerYicesSolver(it).use { baseline ->
+        KNoodlerHybridYicesSolver(it).use { baseline ->
             baseline.configure { maxAutomataStorage = 55; adaptiveLengthProjection = false }
             baseline.assert(assertion)
             assertEquals(KSolverStatus.UNKNOWN, baseline.check(10.seconds))
             assertEquals("seed-lengths", requireNotNull(baseline.lastCheckStatistics).failurePhase)
         }
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure {
                 maxAutomataStorage = 55
                 adaptiveLengthProjection = false
@@ -131,7 +131,7 @@ class KNoodlerYicesSearchPolicyTest {
     @Test
     fun encodingFailureDoesNotCreateAnInfeasibilityLemma(): Unit = KContext().use {
         val x = it.mkConst("x", it.stringSort)
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure {
                 optionalPreprocessing = true
                 smallFirstSearch = true
@@ -155,7 +155,7 @@ class KNoodlerYicesSearchPolicyTest {
         val x = it.mkConst("x", it.stringSort)
         val tracked = it.mkEq(x, it.mkStringLiteral("a"))
         val assumption = it.mkEq(x, it.mkStringLiteral("b"))
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure { optionalPreprocessing = true; smallFirstSearch = true }
             solver.assertAndTrack(tracked)
             assertEquals(KSolverStatus.UNSAT, solver.checkWithAssumptions(listOf(assumption), 10.seconds))
@@ -169,7 +169,7 @@ class KNoodlerYicesSearchPolicyTest {
     fun boundsCountCanonicalCodePoints(): Unit = KContext().use {
         val x = it.mkConst("x", it.stringSort)
         val points = intArrayOf(0xD83D, 0xDE00)
-        KNoodlerYicesSolver(it).use { solver ->
+        KNoodlerHybridYicesSolver(it).use { solver ->
             solver.configure { optionalPreprocessing = true; smallFirstSearch = true }
             solver.assert(it.mkEq(x, it.mkStringLiteral(points)))
             assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
