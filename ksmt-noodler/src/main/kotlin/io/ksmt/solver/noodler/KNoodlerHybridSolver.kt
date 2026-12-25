@@ -205,8 +205,9 @@ open class KNoodlerHybridSolver(
             // abandons only the proof; cancellation/deadline exceptions still terminate the check.
             val proof = statistics.measure("preflight") {
                 try {
+                    val allowance = minOf(MAX_PREFLIGHT_UNITS, preprocessing.remaining / PREFLIGHT_BUDGET_SHARE)
                     SolverFreePreflight(ctx, abstraction, control::checkpoint,
-                        preprocessing.limited(minOf(MAX_PREFLIGHT_UNITS, preprocessing.remaining / 8)),
+                        preprocessing.limited(allowance),
                         limits, configuration.periodicLengthReasoning).prove(input)
                 } catch (ex: AutomataLimitException) {
                     control.checkpoint()
@@ -911,6 +912,7 @@ open class KNoodlerHybridSolver(
     companion object {
         private const val OPTIONAL_BUDGET_SHARE = 4
         private const val MAX_PREFLIGHT_UNITS = 25_000
+        private const val PREFLIGHT_BUDGET_SHARE = 8
         private const val WITNESS_BUDGET_SHARE = 8
         private const val MAX_WITNESS_UNITS = 50_000
         private const val MAX_PERIODIC_UNITS = 100_000

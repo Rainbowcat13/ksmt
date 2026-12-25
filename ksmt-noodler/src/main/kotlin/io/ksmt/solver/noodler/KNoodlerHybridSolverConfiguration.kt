@@ -155,8 +155,10 @@ internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfi
     }
 
     override fun optimizeForTheories(theories: Set<KTheory>?, quantifiersAllowed: Boolean) {
-        if (quantifiersAllowed || theories?.any { it != KTheory.S && it != KTheory.LIA && it != KTheory.BV } == true) {
-            throw KSolverUnsupportedFeatureException("Noodler hybrid supports quantifier-free strings, LIA and native bit-vectors")
+        if (quantifiersAllowed || theories.orEmpty().any { it !in SUPPORTED_THEORIES }) {
+            throw KSolverUnsupportedFeatureException(
+                "Noodler hybrid supports quantifier-free strings, LIA and native bit-vectors"
+            )
         }
     }
 
@@ -189,5 +191,6 @@ internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfi
     companion object {
         private const val DEFAULT_MAX_POSITIONS = 100_000
         private const val DEFAULT_MAX_ENCODING_CONSTRAINTS = 1_000_000
+        private val SUPPORTED_THEORIES = setOf(KTheory.S, KTheory.LIA, KTheory.BV)
     }
 }

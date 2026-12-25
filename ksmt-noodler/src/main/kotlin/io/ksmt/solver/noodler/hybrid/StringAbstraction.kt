@@ -1,4 +1,4 @@
-﻿@file:Suppress("UNCHECKED_CAST")
+@file:Suppress("UNCHECKED_CAST")
 
 package io.ksmt.solver.noodler.hybrid
 
@@ -28,6 +28,7 @@ import io.ksmt.expr.KTrue
 import io.ksmt.sort.KBoolSort
 import io.ksmt.sort.KBvSort
 import io.ksmt.sort.KIntSort
+import io.ksmt.sort.KSort
 import io.ksmt.sort.KStringSort
 
 /** Keeps the Boolean skeleton intact; no string expression can cross the native backend boundary. */
@@ -150,28 +151,24 @@ internal class StringAbstraction(
         // Generic declaration application simplifies and flattens n-ary parents. Retaining
         // their shape avoids copying every prefix of a deep Boolean/arithmetic chain.
         return when (app) {
-            is KAndExpr -> when (args.size) {
-                0 -> ctx.trueExpr
-                1 -> args.single()
-                else -> ctx.mkAndNoSimplify(args as List<KExpr<KBoolSort>>)
-            }
-            is KOrExpr -> when (args.size) {
-                0 -> ctx.falseExpr
-                1 -> args.single()
-                else -> ctx.mkOrNoSimplify(args as List<KExpr<KBoolSort>>)
-            }
-            is KAddArithExpr<*> -> if (args.size == 1) args.single() else ctx.mkArithAddNoSimplify(args as List<KExpr<KIntSort>>)
-            is KSubArithExpr<*> -> if (args.size == 1) args.single() else ctx.mkArithSubNoSimplify(args as List<KExpr<KIntSort>>)
-            is KMulArithExpr<*> -> if (args.size == 1) args.single() else ctx.mkArithMulNoSimplify(args as List<KExpr<KIntSort>>)
+            is KAndExpr -> if (args.isEmpty()) ctx.trueExpr else nary<KBoolSort>(args) { ctx.mkAndNoSimplify(it) }
+            is KOrExpr -> if (args.isEmpty()) ctx.falseExpr else nary<KBoolSort>(args) { ctx.mkOrNoSimplify(it) }
+            is KAddArithExpr<*> -> nary<KIntSort>(args) { ctx.mkArithAddNoSimplify(it) }
+            is KSubArithExpr<*> -> nary<KIntSort>(args) { ctx.mkArithSubNoSimplify(it) }
+            is KMulArithExpr<*> -> nary<KIntSort>(args) { ctx.mkArithMulNoSimplify(it) }
             is KBvRotateLeftExpr<*> -> rotate(args, left = true)
             is KBvRotateRightExpr<*> -> rotate(args, left = false)
             else -> app.decl.apply(args)
         }
     }
 
+    /** A single argument stands for the whole application; several keep its n-ary shape. */
+    private inline fun <T : KSort> nary(args: List<KExpr<*>>, make: (List<KExpr<T>>) -> KExpr<T>): KExpr<*> =
+        if (args.size == 1) args.single() else make(args as List<KExpr<T>>)
+
     /** cvc5 lacks native variable rotations; this identity is exact for every positive width. */
     private fun rotate(args: List<KExpr<*>>, left: Boolean): KExpr<KBvSort> {
-        budget.reserve(6)
+        budget.reserve(ROTATION_STORAGE_UNITS)
         val value = args[0] as KExpr<KBvSort>
         val rotation = args[1] as KExpr<KBvSort>
         val width = ctx.mkBv(value.sort.sizeBits.toInt(), value.sort.sizeBits)
@@ -263,6 +260,7 @@ internal class StringAbstraction(
 
     companion object {
         private const val EQUALITY_STORAGE_UNITS = 3L
+        private const val ROTATION_STORAGE_UNITS = 6L
         private const val VARIABLE_STORAGE_UNITS = 4L
     }
 }

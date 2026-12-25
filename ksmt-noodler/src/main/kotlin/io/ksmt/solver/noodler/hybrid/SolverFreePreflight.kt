@@ -27,20 +27,20 @@ internal class SolverFreePreflight(
     private val limits: AutomataLimits,
     private val periodicReasoning: Boolean,
 ) {
-    private data class Literal(val expression: KExpr<KBoolSort>, val positive: Boolean)
+    private data class Literal(val expression: KExpr<KBoolSort>, val positive: Boolean) {
+        val isFalse: Boolean get() = if (positive) expression is KFalse else expression is KTrue
+    }
     private data class Sum(val terms: Map<KExpr<*>, BigInteger>, val constant: BigInteger)
 
     @Suppress("ComplexMethod", "NestedBlockDepth")
     fun prove(input: List<KExpr<KBoolSort>>): PreflightProof? {
         val literals = necessaryLiterals(input)
         val polarities = hashMapOf<KExpr<KBoolSort>, Boolean>()
-        for ((expression, positive) in literals) {
+        for (literal in literals) {
             checkpoint()
-            if ((expression is KFalse && positive) || (expression is KTrue && !positive)) {
-                return PreflightProof("false necessary literal")
-            }
-            val previous = polarities.put(expression, positive)
-            if (previous != null && previous != positive) return PreflightProof("opposite necessary literals")
+            if (literal.isFalse) return PreflightProof("false necessary literal")
+            val previous = polarities.put(literal.expression, literal.positive)
+            if (previous != null && previous != literal.positive) return PreflightProof("opposite necessary literals")
         }
         val languages = linkedMapOf<KDecl<KStringSort>, SymbolicDfa>()
         val equations = arrayListOf<StringEquation>()
@@ -105,12 +105,13 @@ internal class SolverFreePreflight(
         while (pending.isNotEmpty()) {
             budget.reserve()
             val literal = pending.removeLast()
-            when (val expression = literal.expression) {
-                is KAndExpr -> if (literal.positive) {
+            val expression = literal.expression
+            when {
+                expression is KNotExpr -> pending.addLast(Literal(expression.arg, !literal.positive))
+                expression is KAndExpr && literal.positive -> {
                     budget.reserve(expression.args.size.toLong())
                     expression.args.forEach { pending.addLast(Literal(it, true)) }
-                } else result += literal
-                is KNotExpr -> pending.addLast(Literal(expression.arg, !literal.positive))
+                }
                 else -> result += literal
             }
         }

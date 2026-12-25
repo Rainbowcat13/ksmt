@@ -25,6 +25,7 @@ class KPortfolioSolverManager(
     }
 
     /** Per-entry options are serialized and replayed by each runner after worker recovery. */
+    @Suppress("TooGenericExceptionCaught") // Whatever fails, the runners created so far are closed; it is rethrown.
     fun createPortfolioSolver(
         ctx: KContext,
         configurations: List<KSolverConfiguration.() -> Unit> = emptyList(),
