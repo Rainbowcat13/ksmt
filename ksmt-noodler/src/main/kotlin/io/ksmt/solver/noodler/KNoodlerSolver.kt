@@ -7,7 +7,7 @@ import io.ksmt.solver.KSolver
 import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.KSolverUnsupportedFeatureException
-import io.ksmt.solver.noodler.automaton.ALL_CHAR_ALPHABET
+import io.ksmt.solver.noodler.core.ALL_CHAR_ALPHABET
 import io.ksmt.solver.noodler.core.Noodler
 import io.ksmt.solver.noodler.core.extractNoodlerStatements
 import io.ksmt.solver.noodler.hybrid.AutomataLimitException

@@ -12,7 +12,6 @@ import io.ksmt.expr.KStringConcatExpr
 import io.ksmt.expr.KStringInRegexExpr
 import io.ksmt.expr.KStringLiteralExpr
 import io.ksmt.solver.KSolverUnsupportedFeatureException
-import io.ksmt.solver.noodler.automaton.ALL_CHAR_ALPHABET
 import io.ksmt.solver.noodler.hybrid.AutomataLimitException
 import io.ksmt.solver.noodler.hybrid.NoodlerRefiner
 import io.ksmt.solver.noodler.hybrid.PeriodicWordEquality
@@ -30,6 +29,9 @@ import io.ksmt.sort.KStringSort
 
 private const val MAX_PROPAGATION_TERM_PARTS = 100_000
 private const val MAX_PERIODIC_PROOF_UNITS = 100_000
+
+/** Default of the alphabet hint of [Noodler]; the hint does not restrict the words of a solution. */
+val ALL_CHAR_ALPHABET = ('\u0001'..'\u00ff').toList()
 
 /** A sound, incomplete language propagator. A backend must decide the original joint formula. */
 class Noodler(
