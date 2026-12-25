@@ -48,12 +48,6 @@ class KNoodlerEncodingConfigurationTest {
         assertEquals(setOf(KTheory.LIA, KTheory.BV), backend.theories)
     }
 
-    @Test
-    fun legacyYicesOptionsRejectOtherBackends() {
-        val configuration = KNoodlerHybridSolverConfigurationImpl().apply { setYicesOption("mode", "push-pop") }
-        assertFailsWith<KSolverUnsupportedParameterException> { configuration.configure(ConfigurationOnlySolver()) }
-    }
-
     private class ConfigurationOnlySolver : KSolver<KSolverConfiguration> {
         val options = linkedMapOf<String, String>()
         var theories: Set<KTheory>? = null

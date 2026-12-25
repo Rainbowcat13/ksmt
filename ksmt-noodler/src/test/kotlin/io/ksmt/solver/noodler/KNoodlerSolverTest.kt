@@ -7,8 +7,6 @@ import io.ksmt.solver.KSolver
 import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.model.KModelImpl
-import io.ksmt.solver.noodler.core.SolverInteractor
-import io.ksmt.solver.noodler.hybrid.MAX_STRING_CODE_POINT
 import io.ksmt.solver.z3.KZ3Solver
 import io.ksmt.sort.KBoolSort
 import kotlin.test.Test
@@ -30,7 +28,7 @@ class KNoodlerSolverTest {
             mkStringInRegex(x, mkStringToRegex(mkStringLiteral("ab")))
         )
         val base = RecordingSolver(this)
-        KNoodlerSolver(this, base, listOf('a')).use { solver ->
+        KNoodlerSolver(this, base).use { solver ->
             solver.assert(original)
             repeat(2) {
                 assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
@@ -40,7 +38,6 @@ class KNoodlerSolverTest {
                 assertEquals(1, stats.noodlerInvocations)
                 assertEquals(1, stats.generatedConstraints)
                 assertEquals(1, stats.freshConstraints)
-                assertEquals(MAX_STRING_CODE_POINT + 1, stats.alphabetSize)
                 assertFalse(stats.noodlerSkipped)
             }
         }
@@ -157,9 +154,9 @@ class KNoodlerSolverTest {
             solver.assert(mkEq(mkStringConcat(x, x), mkStringLiteral("a")))
             assertEquals(KSolverStatus.UNSAT, solver.check(10.seconds))
         }
-        val equation = mkEq(mkStringLen(x), mkIntNum(-1))
-        SolverInteractor(listOf(equation), listOf('a'), KZ3Solver(this)).let { interactor ->
-            interactor.solver.use { assertEquals(KSolverStatus.UNSAT, interactor.solve(solverTimeout = 10.seconds)) }
+        KNoodlerSolver(this, KZ3Solver(this)).use { solver ->
+            solver.assert(mkEq(mkStringLen(x), mkIntNum(-1)))
+            assertEquals(KSolverStatus.UNSAT, solver.check(10.seconds))
         }
     }
 
@@ -181,7 +178,7 @@ class KNoodlerSolverTest {
         val y = mkConst("y", stringSort)
         val z = mkConst("z", stringSort)
         val t = mkConst("t", stringSort)
-        KNoodlerSolver(this, KZ3Solver(this), listOf('a')).use { solver ->
+        KNoodlerSolver(this, KZ3Solver(this)).use { solver ->
             solver.assert(mkEq(mkStringConcat(x, z), mkStringConcat(z, y)))
             solver.assert(mkNot(mkEq(x, y)))
             solver.assert(mkStringInRegex(t, mkStringToRegex(mkStringLiteral("a"))))
@@ -203,7 +200,7 @@ class KNoodlerSolverTest {
             assertEquals(mkStringLiteral("ab"), solver.model().eval(x))
             assertEquals(mkStringLiteral("abab"), solver.model().eval(t))
         }
-        KNoodlerSolver(this, KZ3Solver(this), listOf('a')).use { solver ->
+        KNoodlerSolver(this, KZ3Solver(this)).use { solver ->
             solver.assert(mkStringInRegex(x, mkRegexAllChar()))
             solver.assert(mkStringInRegex(x, mkStringToRegex(mkStringLiteral(intArrayOf(256)))))
             assertEquals(KSolverStatus.SAT, solver.check(10.seconds))

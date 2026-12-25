@@ -5,7 +5,10 @@ import io.ksmt.solver.KSolverUnsupportedFeatureException
 import io.ksmt.solver.noodler.hybrid.HybridSyntax
 import io.ksmt.sort.KBoolSort
 
-/** Returns null for the supported syntax, or its exclusion reason, without creating solver state. */
+/**
+ * Tells whether [KNoodlerHybridSolver] accepts the syntax of [assertions]: null if it does, otherwise the
+ * reason it does not. No solver is created.
+ */
 fun checkNoodlerHybridSupport(assertions: List<KExpr<KBoolSort>>): String? = try {
     val seen = hashSetOf<KExpr<*>>()
     val pending = ArrayDeque<KExpr<*>>()
@@ -18,6 +21,3 @@ fun checkNoodlerHybridSupport(assertions: List<KExpr<KBoolSort>>): String? = try
 } catch (ex: KSolverUnsupportedFeatureException) {
     ex.message ?: "unsupported expression"
 }
-
-/** Compatibility name for the shared hybrid syntax check. */
-fun checkNoodlerYicesSupport(assertions: List<KExpr<KBoolSort>>): String? = checkNoodlerHybridSupport(assertions)

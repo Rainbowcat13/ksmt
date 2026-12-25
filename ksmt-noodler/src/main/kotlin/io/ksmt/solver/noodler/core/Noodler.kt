@@ -30,14 +30,9 @@ import io.ksmt.sort.KStringSort
 private const val MAX_PROPAGATION_TERM_PARTS = 100_000
 private const val MAX_PERIODIC_PROOF_UNITS = 100_000
 
-/** Default of the alphabet hint of [Noodler]; the hint does not restrict the words of a solution. */
-val ALL_CHAR_ALPHABET = ('\u0001'..'\u00ff').toList()
-
 /** A sound, incomplete language propagator. A backend must decide the original joint formula. */
-class Noodler(
+internal class Noodler(
     private val statements: List<KExpr<*>>,
-    /** Compatibility hint only: string semantics always use the full SMT-LIB Unicode alphabet. */
-    val alphabet: List<Char> = ALL_CHAR_ALPHABET,
     private val periodicLengthReasoning: Boolean = true,
 ) {
     val equations: List<KEqExpr<*>> = statements.filterIsInstance<KEqExpr<*>>()
@@ -117,14 +112,6 @@ class Noodler(
             lengthConstraints = lengthConstraints,
         )
     }
-
-    /** Compatibility adapter: true means only "no contradiction proved", never SAT. */
-    fun solve(): Pair<Boolean, List<KStringInRegexExpr>> = propagate().let { !it.contradiction to it.constraints }
-
-    @Deprecated("Propagation does not construct a joint model. Query KNoodlerSolver.model() after SAT.")
-    fun model(): Map<KExpr<KStringSort>, String> = throw KSolverUnsupportedFeatureException(
-        "Independent words from projected languages are not a model; query the backend after SAT"
-    )
 }
 
 private fun normalizeDisequality(

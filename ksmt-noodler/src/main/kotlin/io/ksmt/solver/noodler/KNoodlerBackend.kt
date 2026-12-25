@@ -7,16 +7,19 @@ import io.ksmt.solver.yices.KYicesSolver
 import io.ksmt.solver.z3.KZ3Solver
 
 /**
- * Creates a fresh, exclusively owned arithmetic/BV solver on every call. The hybrid wrapper closes
- * every returned solver, including on cancellation or failure. Do not return a caller-owned instance.
- * A compatible backend must support quantifier-free Boolean, integer and (when used) BV constraints.
- * Native search and realization instances are independent; the expression context remains caller-owned.
+ * Creates the solvers [KNoodlerHybridSolver] works on. The constructor of a solver is such a factory:
+ * `KNoodlerHybridSolver(ctx, ::KZ3Solver)`.
+ *
+ * Every call must return a new solver that nothing else uses: the hybrid solver asks for two per check and
+ * closes both, also when the check is interrupted or fails. The solver must support quantifier-free Boolean
+ * and linear integer constraints, and bit-vectors when the asserted formulas or the chosen
+ * [KNoodlerEncodingTarget] use them. It does not have to support strings.
  */
 fun interface KNoodlerBackendFactory {
     fun create(ctx: KContext): KSolver<*>
 }
 
-/** Built-in interchangeable backends for the same hybrid algorithm. */
+/** The backends of [KNoodlerHybridSolver] that come with the module. */
 enum class KNoodlerBackend : KNoodlerBackendFactory {
     Z3 {
         override fun create(ctx: KContext): KSolver<*> = KZ3Solver(ctx)

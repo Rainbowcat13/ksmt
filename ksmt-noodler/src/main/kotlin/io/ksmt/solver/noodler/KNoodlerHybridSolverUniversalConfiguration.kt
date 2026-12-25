@@ -3,7 +3,10 @@ package io.ksmt.solver.noodler
 import io.ksmt.solver.KSolverUniversalConfigurationBuilder
 import io.ksmt.solver.KTheory
 
-/** Serializes hybrid options using the existing KSMT worker configuration protocol. */
+/**
+ * Configuration of [KNoodlerHybridSolver] for KSMT's solver runner and portfolio: it records every option
+ * so that the worker process can apply it.
+ */
 class KNoodlerHybridSolverUniversalConfiguration(
     private val builder: KSolverUniversalConfigurationBuilder,
 ) : KNoodlerHybridSolverConfiguration {
@@ -100,10 +103,6 @@ class KNoodlerHybridSolverUniversalConfiguration(
             builder.buildBoolParameter("noodler.periodicLengthReasoning", value)
         }
 
-    override fun setYicesOption(option: String, value: String) {
-        values.setYicesOption(option, value)
-        builder.buildStringParameter("yices.$option", value)
-    }
     override fun setBoolParameter(param: String, value: Boolean) {
         values.setBoolParameter(param, value)
         builder.buildBoolParameter(param, value)

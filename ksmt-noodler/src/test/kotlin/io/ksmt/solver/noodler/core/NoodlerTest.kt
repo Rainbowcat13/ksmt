@@ -61,21 +61,11 @@ class NoodlerTest {
     fun equationLiteralsRetainExactUnicodeWords(): Unit = with(KContext()) {
         val x = mkConst("x", stringSort)
         val word = intArrayOf(0, 256, 0xd800, 0xdc00, 0x1f600)
-        val engine = Noodler(listOf(mkEq(x, mkStringLiteral(word))), listOf('a'))
+        val engine = Noodler(listOf(mkEq(x, mkStringLiteral(word))))
         assertFalse(engine.propagate().contradiction)
         val language = RegexAutomata().compile(engine.derivedRegularConstraints.getValue(x.decl))
         assertTrue(language.accepts(word))
         assertFalse(language.accepts(intArrayOf(0, 256, 0x10000, 0x1f600)))
-    }
-
-    @Test
-    fun compatibilityAnalysisDoesNotRoundTripThroughUtf16(): Unit = with(KContext()) {
-        val x = mkConst("x", stringSort)
-        val canonical = mkStringLiteral(intArrayOf(0xd800, 0xdc00))
-        val hint = listOf('a')
-        val analysis = listOf(mkStringInRegex(x, mkStringToRegex(canonical))).analyzeForNoodler(hint)
-        assertFalse(analysis.skipNoodler)
-        assertEquals(hint, analysis.alphabet)
     }
 
     @Test
@@ -88,7 +78,7 @@ class NoodlerTest {
             mkStringInRegex(y, mkStringToRegex(mkStringLiteral("ab"))),
             mkEq(t, mkStringConcat(x, y)),
             mkEq(x, y)
-        ), listOf('a', 'b'))
+        ))
         assertFalse(engine.propagate().contradiction)
         assertTrue(RegexAutomata().compile(engine.derivedRegularConstraints.getValue(x.decl))
             .accepts("ab".codePoints().toArray()))
@@ -111,13 +101,13 @@ class NoodlerTest {
     }
 
     @Test
-    fun allCharUsesFullUnicodeEvenWithFiniteAlphabetHint(): Unit = with(KContext()) {
+    fun allCharCoversTheWholeUnicodeDomain(): Unit = with(KContext()) {
         val x = mkConst("x", stringSort)
         for (codePoint in listOf(0, 256, 0xd800, 0x1f600, 0x2ffff)) {
             val engine = Noodler(listOf(
                 mkStringInRegex(x, mkRegexAllChar()),
                 mkStringInRegex(x, mkStringToRegex(mkStringLiteral(intArrayOf(codePoint))))
-            ), listOf('a'))
+            ))
             assertFalse(engine.propagate().contradiction)
         }
     }
@@ -136,7 +126,7 @@ class NoodlerTest {
     }
 
     @Test
-    fun finiteHintDoesNotRestrictUnconstrainedConjugacyVariables(): Unit = with(KContext()) {
+    fun conjugacyEquationDoesNotRestrictItsFreeVariables(): Unit = with(KContext()) {
         val x = mkConst("x", stringSort)
         val y = mkConst("y", stringSort)
         val z = mkConst("z", stringSort)
@@ -144,18 +134,10 @@ class NoodlerTest {
         val engine = Noodler(listOf(
             mkEq(mkStringConcat(x, z), mkStringConcat(z, y)),
             mkStringInRegex(t, mkStringToRegex(mkStringLiteral("a")))
-        ), listOf('a'))
+        ))
         val result = engine.propagate()
         assertFalse(result.contradiction)
         assertTrue(result.constraints.isEmpty())
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun standalonePropagationDoesNotClaimToConstructJointModel(): Unit = with(KContext()) {
-        val x = mkConst("x", stringSort)
-        val engine = Noodler(listOf(mkEq(mkStringConcat(x, x), mkStringLiteral("a"))))
-        assertFailsWith<KSolverUnsupportedFeatureException> { engine.model() }
     }
 
     @Test

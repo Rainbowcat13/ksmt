@@ -181,12 +181,12 @@ class KNoodlerPortfolioTest {
         }
     }
 
-    class UnknownWorker(ctx: KContext) : KNoodlerHybridSolver(ctx) {
+    class UnknownWorker(ctx: KContext) : KNoodlerHybridSolver(ctx, KNoodlerBackend.YICES) {
         override fun checkWithAssumptions(assumptions: List<KExpr<KBoolSort>>, timeout: Duration) = KSolverStatus.UNKNOWN
         override fun reasonOfUnknown() = "intentional UNKNOWN fixture"
     }
 
-    class FailingWorker(ctx: KContext) : KNoodlerHybridSolver(ctx) {
+    class FailingWorker(ctx: KContext) : KNoodlerHybridSolver(ctx, KNoodlerBackend.YICES) {
         override fun checkWithAssumptions(assumptions: List<KExpr<KBoolSort>>, timeout: Duration): KSolverStatus =
             throw KSolverException("intentional backend failure fixture")
     }
@@ -198,7 +198,7 @@ class KNoodlerPortfolioTest {
         }
     }
 
-    class InterruptibleWorker(ctx: KContext) : KNoodlerHybridSolver(ctx) {
+    class InterruptibleWorker(ctx: KContext) : KNoodlerHybridSolver(ctx, KNoodlerBackend.YICES) {
         private val stopped = AtomicBoolean()
         private var marker: Path? = null
         override fun configure(configurator: KNoodlerHybridSolverConfiguration.() -> Unit) {

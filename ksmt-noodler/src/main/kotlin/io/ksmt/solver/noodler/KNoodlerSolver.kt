@@ -7,23 +7,31 @@ import io.ksmt.solver.KSolver
 import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolverStatus
 import io.ksmt.solver.KSolverUnsupportedFeatureException
-import io.ksmt.solver.noodler.core.ALL_CHAR_ALPHABET
 import io.ksmt.solver.noodler.core.Noodler
 import io.ksmt.solver.noodler.core.extractNoodlerStatements
 import io.ksmt.solver.noodler.hybrid.AutomataLimitException
 import io.ksmt.solver.noodler.hybrid.HybridCheckControl
 import io.ksmt.solver.noodler.hybrid.HybridIncomplete
-import io.ksmt.solver.noodler.hybrid.MAX_STRING_CODE_POINT
 import io.ksmt.sort.KBoolSort
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.measureTimeMillis
 import kotlin.time.Duration
 
-/** Adds sound Unicode language propagation and certified length consequences to a string-capable backend. */
+/**
+ * A solver for strings on top of a solver that supports them itself.
+ *
+ * Every assertion reaches [baseSolver] as it is, and [baseSolver] decides every check. Before a check this
+ * solver propagates the regular languages of the string variables through the asserted word equations and
+ * adds what follows to that check: a tighter regular constraint on a variable and, with
+ * [periodicLengthReasoning], length constraints on words that are powers of one common word. Everything it
+ * adds follows from the assertions, so it never changes an answer.
+ *
+ * The solver owns [baseSolver] and closes it. Unsat cores are not supported. [KNoodlerHybridSolver] is the
+ * counterpart for a solver without strings.
+ */
 class KNoodlerSolver(
     private val ctx: KContext,
     private val baseSolver: KSolver<out KSolverConfiguration>,
-    private val alphabet: List<Char> = ALL_CHAR_ALPHABET,
     private val periodicLengthReasoning: Boolean = true,
 ) : KSolver<KSolverConfiguration> {
     private val assertions = arrayListOf<KExpr<KBoolSort>>()
@@ -35,6 +43,7 @@ class KNoodlerSolver(
     private var lastStatus = KSolverStatus.UNKNOWN
     private var lastReason: String? = null
     private var lastModel: KModel? = null
+    /** What the last check did, for diagnostics; null before the first check and after any change. */
     var lastCheckStatistics: CheckStatistics? = null
         private set
 
@@ -160,7 +169,7 @@ class KNoodlerSolver(
                     stats.skipReason = "no supported conjuncts"
                 } else {
                     stats.invocations = 1
-                    val result = Noodler(statements, alphabet, periodicLengthReasoning).propagate(control::checkpoint)
+                    val result = Noodler(statements, periodicLengthReasoning).propagate(control::checkpoint)
                     lemmas = if (result.contradiction) listOf(ctx.falseExpr) else {
                         result.constraints + result.lengthConstraints
                     }
@@ -234,19 +243,17 @@ class KNoodlerSolver(
         var baseTimeMs = 0L
         var skipReason: String? = null
         fun snapshot() = CheckStatistics(
-            invocations, noodlerTimeMs, generated, fresh, baseTimeMs, MAX_STRING_CODE_POINT + 1,
-            skipReason != null, skipReason
+            invocations, noodlerTimeMs, generated, fresh, baseTimeMs, skipReason != null, skipReason
         )
     }
 
+    /** Counters and timings of one check. They describe the implementation and change with it. */
     data class CheckStatistics(
         val noodlerInvocations: Int,
         val noodlerTimeMs: Long,
         val generatedConstraints: Int,
         val freshConstraints: Int,
         val baseSolverCheckTimeMs: Long,
-        /** Size of the SMT-LIB Unicode universe, independent of the compatibility alphabet hint. */
-        val alphabetSize: Int,
         val noodlerSkipped: Boolean,
         val noodlerSkipReason: String?,
     )

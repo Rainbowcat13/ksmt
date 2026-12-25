@@ -4,6 +4,7 @@ import io.ksmt.KContext
 import io.ksmt.solver.KSolver
 import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolverStatus
+import io.ksmt.solver.z3.KZ3Solver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -87,6 +88,18 @@ class KNoodlerHybridBackendsTest {
             assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
             assertEquals(4, created)
             assertEquals(created, closed)
+        }
+    }
+
+    @Test
+    fun solverConstructorIsABackend() = KContext().use { ctx ->
+        with(ctx) {
+            val x = mkConst("x", stringSort)
+            KNoodlerHybridSolver(this, ::KZ3Solver).use { solver ->
+                solver.assert(mkEq(mkStringConcat(x, x), mkStringLiteral("abab")))
+                assertEquals(KSolverStatus.SAT, solver.check(10.seconds))
+                assertEquals(mkStringLiteral("ab"), solver.model().eval(x))
+            }
         }
     }
 

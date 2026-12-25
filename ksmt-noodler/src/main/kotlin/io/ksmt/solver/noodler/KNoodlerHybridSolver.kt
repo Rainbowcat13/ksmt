@@ -42,19 +42,26 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 
 /**
- * Unbounded, sound (but incomplete) hybrid string solver over ordinary KSMT assertions.
- * A backend searches Boolean/length candidates; automata propagate necessary conditions and an
- * independent backend instance realizes exact characters. Only translated arithmetic/BV constraints
- * reach either backend. This is distinct from [KNoodlerSolver]'s native-string preprocessing.
+ * A solver for strings on top of a solver that does not support them.
  *
- * Each check owns and closes two fresh native solver contexts created by [backendFactory]. They
- * share this expression [KContext], as required by KSMT, but never share mutable native solver state.
- * The caller owns the KContext. Assertions/scopes are buffered; no native resource survives a check.
- * Configure before the first check. The detached model contains only original declarations.
+ * Assert ordinary KSMT formulas. The solver reasons about strings and regular expressions with automata and
+ * gives [backend] Boolean, integer and bit-vector constraints only: one solver of the backend searches for
+ * the Boolean structure and the lengths of the strings, another one finds their characters. Any solver of
+ * quantifier-free linear integer arithmetic and bit-vectors can be the backend; [KNoodlerBackend] lists the
+ * ones that come with the module. [KNoodlerSolver] is the counterpart for a solver that has strings itself.
+ *
+ * The solver is sound and incomplete. SAT comes with a model that was checked against every assertion, and
+ * UNSAT is a proof. A formula outside the supported syntax (see [checkNoodlerHybridSupport]), an exhausted
+ * resource limit or a search that stops making progress gives UNKNOWN.
+ *
+ * Assertions and scopes are kept in this object. Every check creates the solvers of the backend it needs
+ * and closes them before it returns, so nothing is learned from one check to the next. The caller owns the
+ * [KContext]. Configure before the first check. A model contains the declarations of the asserted formulas
+ * only; an unsat core lists every tracked assertion and assumption of the check and is not minimal.
  */
 open class KNoodlerHybridSolver(
     private val ctx: KContext,
-    private val backendFactory: KNoodlerBackendFactory = KNoodlerBackend.YICES,
+    private val backend: KNoodlerBackendFactory,
 ) : KSolver<KNoodlerHybridSolverConfiguration> {
     private data class Assertion(val expression: KExpr<KBoolSort>, val tracked: Boolean)
 
@@ -72,6 +79,7 @@ open class KNoodlerHybridSolver(
     private var lastCore: List<KExpr<KBoolSort>> = emptyList()
     private var lastReason: String = "no check has been performed"
 
+    /** What the last check did, for diagnostics; null before the first check and after any change. */
     var lastCheckStatistics: CheckStatistics? = null
         private set
 
@@ -212,14 +220,14 @@ open class KNoodlerHybridSolver(
                 return KSolverStatus.UNSAT
             }
             statistics.backendConstructions++
-            return backendFactory.create(ctx).use { searchContext ->
+            return backend.create(ctx).use { searchContext ->
                 search = CountingBackend(searchContext, statistics)
                 configuration.configure(search)
                 search.assert(skeleton)
                 search.assert(abstraction.definitions)
                 if (!configuration.optionalPreprocessing) seedRegularLengths()
                 statistics.backendConstructions++
-                backendFactory.create(ctx).use { realizationContext ->
+                backend.create(ctx).use { realizationContext ->
                     require(realizationContext !== searchContext) {
                         "Backend factory must create independent solver instances for search and realization"
                     }
@@ -758,6 +766,7 @@ open class KNoodlerHybridSolver(
 
     private data class BranchProgress(val excluded: Boolean, val changed: Boolean)
 
+    /** Counters and timings of one check. They describe the implementation and change with it. */
     data class CheckStatistics(
         val rounds: Int,
         val learnedConstraints: Int,

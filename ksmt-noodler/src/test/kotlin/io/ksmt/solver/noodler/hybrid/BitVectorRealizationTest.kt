@@ -149,16 +149,18 @@ class BitVectorRealizationTest {
     fun finiteResourceFailureNeverBecomesGlobalUnsat() = KContext().use { ctx ->
         with(ctx) {
             val x = mkConst("x", stringSort)
-            for (target in KNoodlerEncodingTarget.values()) KNoodlerHybridSolver(this).use { solver ->
-                solver.configure {
-                    encodingTarget = target
-                    maxCharacterPositions = 2
-                    smallFirstSearch = true
-                    automataWitnessSearch = false
+            for (target in KNoodlerEncodingTarget.values()) {
+                KNoodlerHybridSolver(this, KNoodlerBackend.YICES).use { solver ->
+                    solver.configure {
+                        encodingTarget = target
+                        maxCharacterPositions = 2
+                        smallFirstSearch = true
+                        automataWitnessSearch = false
+                    }
+                    solver.assert(mkEq(mkStringLen(x), mkIntNum(262_144)))
+                    assertEquals(KSolverStatus.UNKNOWN, solver.check(10.seconds))
+                    assertTrue(solver.reasonOfUnknown().contains("character realization resource limit"))
                 }
-                solver.assert(mkEq(mkStringLen(x), mkIntNum(262_144)))
-                assertEquals(KSolverStatus.UNKNOWN, solver.check(10.seconds))
-                assertTrue(solver.reasonOfUnknown().contains("character realization resource limit"))
             }
         }
     }

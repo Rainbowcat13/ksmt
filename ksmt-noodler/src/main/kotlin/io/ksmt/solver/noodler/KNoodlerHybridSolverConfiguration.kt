@@ -1,32 +1,41 @@
 package io.ksmt.solver.noodler
 
-import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolver
+import io.ksmt.solver.KSolverConfiguration
 import io.ksmt.solver.KSolverUnsupportedFeatureException
 import io.ksmt.solver.KSolverUnsupportedParameterException
 import io.ksmt.solver.KTheory
 import io.ksmt.solver.noodler.hybrid.AutomataLimits
 import io.ksmt.solver.noodler.hybrid.DEFAULT_MEMBERSHIP_PRUNING_UNITS
 import io.ksmt.solver.noodler.hybrid.PreprocessingBudget
-import io.ksmt.solver.yices.KYicesSolverConfiguration
 
 /**
- * Encoding of generated finite-domain constraints in exact, fixed-length string realization.
+ * The sort of the terms [KNoodlerHybridSolver] generates for characters and automaton states when it looks
+ * for the characters of strings of fixed lengths.
  *
- * Both targets preserve the complete SMT-LIB character domain. Neither changes original integer
- * arithmetic or the unbounded integer length search into wrapping arithmetic.
+ * Both targets cover every SMT-LIB character. Under either one, string lengths and the integer arithmetic
+ * of the asserted formulas stay unbounded integers.
  */
-enum class KNoodlerEncodingTarget { INT, BV }
+enum class KNoodlerEncodingTarget {
+    /** Mathematical integers. */
+    INT,
+
+    /** Bit-vectors: 18 bits for a character and as many as its states need for an automaton. */
+    BV,
+}
 
 /**
- * Configuration for the shared hybrid algorithm. Configure before the first check; assertions may
- * already be buffered. Backend choice belongs to the solver constructor, independently of this target.
- * Resource limits never change string semantics: exhaustion produces UNKNOWN.
+ * Configuration of [KNoodlerHybridSolver]. Configure before the first check; assertions may already be
+ * buffered. A resource limit never changes what a formula means: a check that exhausts one answers UNKNOWN.
+ *
+ * The generic parameter methods take the same options under the names `noodler.<option>` and pass every
+ * other parameter on to the backend, which rejects the ones it does not know.
  */
 interface KNoodlerHybridSolverConfiguration : KSolverConfiguration {
     /** Generated character values and DFA state identifiers only. Defaults to [KNoodlerEncodingTarget.INT]. */
     var encodingTarget: KNoodlerEncodingTarget
 
+    /** Consecutive rounds of the search that may learn nothing new before the check answers UNKNOWN. */
     var maxIdleRounds: Int
 
     /** Maximum total character positions materialized in a candidate. Exceeding it returns UNKNOWN. */
@@ -41,8 +50,10 @@ interface KNoodlerHybridSolverConfiguration : KSolverConfiguration {
     /** Cumulative syntax, term-expansion and model-validation storage units per check. */
     var maxPreprocessingUnits: Int
 
-    /** Bound automata construction without changing the accepted string language. */
+    /** Most states an automaton may have. Like every limit, it never changes the language an automaton accepts. */
     var maxAutomataStates: Int
+
+    /** Most entries one operation on automata, and the cache of compiled regular expressions, may allocate. */
     var maxAutomataStorage: Int
 
     /** Allow necessary-condition preparation to be skipped when its separate allowance is exhausted. */
@@ -59,13 +70,7 @@ interface KNoodlerHybridSolverConfiguration : KSolverConfiguration {
 
     /** Derive exact length equalities for words restricted to powers of a common period. */
     var periodicLengthReasoning: Boolean
-
-    /** Compatibility convenience. Applying this option to a non-Yices backend is rejected explicitly. */
-    fun setYicesOption(option: String, value: String)
 }
-
-/** Source compatibility for the former Yices-specific hybrid entry point. */
-typealias KNoodlerYicesSolverConfiguration = KNoodlerHybridSolverConfiguration
 
 internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfiguration {
     override var encodingTarget: KNoodlerEncodingTarget = KNoodlerEncodingTarget.INT
@@ -111,15 +116,6 @@ internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfi
     override var periodicLengthReasoning: Boolean = true
     private val backendOptions = arrayListOf<KSolverConfiguration.() -> Unit>()
 
-    override fun setYicesOption(option: String, value: String) {
-        backendOptions += {
-            if (this !is KYicesSolverConfiguration) {
-                throw KSolverUnsupportedParameterException("Yices option '$option' requires a Yices backend")
-            }
-            setYicesOption(option, value)
-        }
-    }
-
     override fun setIntParameter(param: String, value: Int) = when (param) {
         "noodler.maxIdleRounds" -> { maxIdleRounds = value }
         "noodler.maxCharacterPositions" -> { maxCharacterPositions = value }
@@ -131,15 +127,12 @@ internal class KNoodlerHybridSolverConfigurationImpl : KNoodlerHybridSolverConfi
         else -> backendParameter(param) { setIntParameter(param, value) }
     }
 
-    override fun setStringParameter(param: String, value: String) {
-        when {
-            param == "noodler.encodingTarget" -> {
-                encodingTarget = KNoodlerEncodingTarget.values().firstOrNull { it.name.equals(value, ignoreCase = true) }
-                    ?: throw KSolverUnsupportedParameterException("Unsupported Noodler encoding target: $value")
-            }
-            param.startsWith("yices.") -> setYicesOption(param.removePrefix("yices."), value)
-            else -> backendParameter(param) { setStringParameter(param, value) }
+    override fun setStringParameter(param: String, value: String) = when (param) {
+        "noodler.encodingTarget" -> {
+            encodingTarget = KNoodlerEncodingTarget.values().firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?: throw KSolverUnsupportedParameterException("Unsupported Noodler encoding target: $value")
         }
+        else -> backendParameter(param) { setStringParameter(param, value) }
     }
 
     override fun setBoolParameter(param: String, value: Boolean) = when (param) {
